@@ -122,25 +122,30 @@ export function parseVitals(chart: ChartLine[]): Vitals[] {
     const bp = t.match(/\b(?:BP|blood pressure)\s*:?\s*(\d{2,3})\s*\/\s*(\d{2,3})/i);
     const temp = t.match(/\b(?:T|temp(?:erature)?)\s*:?\s*(\d{2,3}(?:\.\d+)?)\s*°?\s*([FC])?\b/i);
     const spo2 = t.match(/\b(?:SpO2|O2 sat|sat|oxygen saturation)\s*:?\s*(\d{2,3})\s*%?/i);
-    const oxy = t.match(/\bon\s+(\d+(?:\.\d+)?\s*L(?:\/min)?|[^,;]*?(?:nasal cannula|mask|high.?flow|BiPAP|CPAP|ventilator)[^,;]*)/i);
-    const mental = t.match(/\b(alert|new(?:ly)? confus(?:ion|ed)|confus(?:ion|ed)|responds to voice|responds to pain|unresponsive|lethargic|drowsy)\b/i);
+    // "On 2 L", "4 L nasal cannula", "BiPAP", "FiO2 40%": any of them is extra oxygen. Not urine output or fluid balance.
+    const oxy = t.match(/(?<!\b(?:net|uo|urine|output|negative|positive|balance|intake|fluids?)\s[^,;]{0,12})\b(\d+(?:\.\d+)?\s*L(?:\/min|pm)?\b(?:\s*(?:nasal cannula|NC|mask|high.?flow))?|(?:nasal cannula|NC|non.?rebreather|NRB|venturi|face mask|mask|high.?flow|HFNC|BiPAP|CPAP|ventilator|intubated)\b[^,;]*|FiO2\s*:?\s*(?:2[2-9]|[3-9]\d|100)\s*%?)/i);
+    // Trouble first: "alert but newly confused" and "not alert" are not alert.
+    const unwell = t.match(/(?<!\b(?:no|not|without|denies|no longer|never)\s(?:new\s|any\s)?)\b(new(?:ly)? confus(?:ion|ed)|confus(?:ion|ed)|disoriented|delirious|agitated|responds (?:only )?to (?:voice|pain)|unresponsive|lethargic|drowsy|somnolent|sleepy|obtunded|(?:hard|difficult) to (?:wake|arouse|rouse))\b|\b(not (?:fully |very |as )?alert|less alert)\b/i);
+    // "Weaned from 2 L to room air" is room air now.
+    const air = /\b(?:to|now (?:on|at)) (?:room air|RA)\b/i.test(t) || (!oxy && /\broom air\b|\bRA\b/i.test(t));
+    const well = t.match(/\b(alert|awake|oriented)\b/i);
     const tv = num(temp);
     const v: Vitals = {
       line: l.id,
       time: l.time,
       rr: num(t.match(/\b(?:RR|resp(?:iratory rate|s)?)\s*:?\s*(\d{1,2})\b/i)),
       spo2: num(spo2),
-      oxygen: Boolean(oxy) && !/room air/i.test(oxy?.[1] ?? ""),
-      oxygenText: /room air|\bRA\b/.test(t) ? "room air" : oxy?.[1]?.trim(),
+      oxygen: Boolean(oxy) && !air,
+      oxygenText: air ? "room air" : oxy?.[1]?.trim(),
       systolic: num(bp),
       diastolic: num(bp, 2),
       hr: num(t.match(/\b(?:HR|heart rate|pulse)\s*:?\s*(\d{2,3})\b/i)),
       tempC: tv === undefined ? undefined : temp?.[2]?.toUpperCase() === "C" || tv < 46 ? tv : (tv - 32) / 1.8,
       tempText: temp ? `${temp[1]}${temp[2] ? ` ${temp[2].toUpperCase()}` : ""}` : undefined,
-      mental: mental?.[1].toLowerCase(),
-      alert: mental ? /^alert$/i.test(mental[1]) : undefined,
+      mental: (unwell?.[1] ?? unwell?.[2] ?? well?.[1])?.toLowerCase(),
+      alert: unwell ? false : well ? true : undefined,
     };
-    if (v.rr ?? v.spo2 ?? v.systolic ?? v.hr ?? v.tempC) out.push(v);
+    if ([v.rr, v.spo2, v.systolic, v.hr, v.tempC, v.alert].some((x) => x !== undefined)) out.push(v);
   }
   return out.sort((a, b) => (minutes(a.time) ?? 0) - (minutes(b.time) ?? 0));
 }

@@ -27,7 +27,7 @@ export default async function UnitPage() {
     <div className="flex flex-col">
       <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-6 pt-10 pb-12 md:flex-row md:items-end md:justify-between">
         <PageHeading before={unit.unit} highlight="shift handoff">
-          Text to JSON reads every note. Plain code keeps the newest word on each item and scores how sick each patient is. Sully M1 writes the I-PASS handoff, and plain code checks that nothing open is missing and nothing is made up. The clinician going home signs; the one taking over reads it back.
+          Text to JSON reads every note. Plain code keeps the newest word on each item and scores how sick each patient is. Sully M1 writes the I-PASS handoff, and plain code checks that no open item is missing and no number, medicine or plan is made up. The clinician going home signs; the one taking over reads it back.
         </PageHeading>
         {isProvider ? <ButtonLink href="/handoffs/new">Add a patient</ButtonLink> : null}
       </section>
@@ -71,7 +71,7 @@ export default async function UnitPage() {
                                 {h.read ? <Badge tone="outline">{h.read.codeStatus?.text ?? "No code status"}</Badge> : null}
                                 {c ? <Badge tone="outline">{c.actions.length} to do</Badge> : null}
                                 {h.read?.flags.length && !h.signed ? <Badge>{h.read.flags.length} to check</Badge> : null}
-                                {h.read && !h.signed && !h.read.draft.passed ? <Badge>Failed a check</Badge> : null}
+                                {h.read && !h.accepted && (h.signed ? h.signed.failed?.length : !h.read.draft.passed) ? <Badge>Failed a check</Badge> : null}
                               </span>
                             </span>
                             <ArrowRight aria-hidden className="hidden h-4 w-4 text-graphite md:block" strokeWidth={1.5} />
@@ -82,8 +82,8 @@ export default async function UnitPage() {
                   </ul>
                 </section>
 
-                <section aria-label="Due tonight" className="flex flex-col gap-3 rounded-[16px] border border-fog bg-paper p-6">
-                  <h2 className="text-[20px] font-medium">Due tonight, across the unit</h2>
+                <section aria-label="Coming up" className="flex flex-col gap-3 rounded-[16px] border border-fog bg-paper p-6">
+                  <h2 className="text-[20px] font-medium">Coming up, across the unit</h2>
                   {due.length ? (
                     <ol className="flex flex-col divide-y divide-fog text-[14px]">
                       {due.map(({ h, a }, i) => (

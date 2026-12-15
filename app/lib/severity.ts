@@ -37,25 +37,53 @@ export function oxygenTarget(chart: ChartLine[]): ChartLine | undefined {
   return chart.find((l) => !l.heading && /\b(target|keep|goal)\b.{0,20}\b(SpO2|sats?|saturation|oxygen)\b.{0,12}\b88\b.{0,8}\b92\b|\b(SpO2|sats?|saturation)\b.{0,12}\b(target|goal)\b.{0,12}\b88\b.{0,8}\b92\b/i.test(l.text));
 }
 
-export function score(v: Vitals, scale2: boolean): Score {
+/**
+ * The vital signs as they stand at the last line: each value is the newest one, no older than vitalsMaxAgeHours
+ * before that line. "BP 112/60" alone at 18:30 does not wipe out the heart rate and the fever of 17:00.
+ */
+export function current(vitals: Vitals[]): { now: Vitals; from: Map<keyof Vitals, Vitals> } | undefined {
+  const last = vitals[vitals.length - 1];
+  if (!last) return undefined;
+  const recent = vitals.filter((v) => (minutes(last.time) ?? 0) - (minutes(v.time) ?? 0) <= C.vitalsMaxAgeHours * 60);
+  const now: Vitals = { line: last.line, time: last.time, oxygen: false };
+  const from = new Map<keyof Vitals, Vitals>();
+  const take = (key: keyof Vitals, also: Array<keyof Vitals> = []) => {
+    const v = [...recent].reverse().find((x) => x[key] !== undefined);
+    if (!v) return;
+    from.set(key, v);
+    for (const k of [key, ...also]) Object.assign(now, { [k]: v[k] });
+  };
+  take("rr");
+  take("spo2");
+  take("oxygenText", ["oxygen"]);
+  take("systolic", ["diastolic"]);
+  take("hr");
+  take("tempC", ["tempText"]);
+  take("alert", ["mental"]);
+  return { now, from };
+}
+
+export function score(v: Vitals, scale2: boolean, from: Map<keyof Vitals, Vitals> = new Map()): Score {
   const parts: ScorePart[] = [];
   const missing: string[] = [];
-  const add = (name: string, value: number | undefined, band: Band, show: string) => {
+  const old = (key: keyof Vitals) => (from.get(key) && from.get(key)!.time !== v.time ? { time: from.get(key)!.time } : {});
+  const add = (name: string, key: keyof Vitals, value: number | undefined, band: Band, show: string) => {
     if (value === undefined) missing.push(name.toLowerCase());
-    else parts.push({ name, value: show, points: points(band, value) });
+    else parts.push({ name, value: show, points: points(band, value), ...old(key) });
   };
-  add("Breathing rate", v.rr, C.bands.rr, `${v.rr}`);
+  add("Breathing rate", "rr", v.rr, C.bands.rr, `${v.rr}`);
   const oxygenBand = scale2 ? (v.oxygen ? C.bands.spo2Scale2Oxygen : C.bands.spo2Scale2Air) : C.bands.spo2;
-  add("Oxygen saturation", v.spo2, oxygenBand, `${v.spo2}%${scale2 ? " (target 88 to 92%)" : ""}`);
-  if (v.oxygen) parts.push({ name: "On oxygen", value: v.oxygenText ?? "yes", points: C.oxygenPoints });
-  add("Systolic blood pressure", v.systolic, C.bands.systolic, `${v.systolic}`);
-  add("Heart rate", v.hr, C.bands.hr, `${v.hr}`);
+  add("Oxygen saturation", "spo2", v.spo2, oxygenBand, `${v.spo2}%${scale2 ? " (target 88 to 92%)" : ""}`);
+  if (v.oxygen) parts.push({ name: "On oxygen", value: v.oxygenText ?? "yes", points: C.oxygenPoints, ...old("oxygenText") });
+  add("Systolic blood pressure", "systolic", v.systolic, C.bands.systolic, `${v.systolic}`);
+  add("Heart rate", "hr", v.hr, C.bands.hr, `${v.hr}`);
   // Rounded to one decimal, as the bands are written (102.2 F is 39.0 C, 102.6 F is 39.2 C).
   const temp = v.tempC === undefined ? undefined : Math.round(v.tempC * 10) / 10;
-  add("Temperature", temp, C.bands.tempC, v.tempText ?? `${temp} C`);
+  add("Temperature", "tempC", temp, C.bands.tempC, v.tempText ?? `${temp} C`);
   if (v.alert === undefined) missing.push("alertness");
-  else parts.push({ name: "Alertness", value: v.mental ?? "alert", points: v.alert ? 0 : C.notAlertPoints });
-  return { total: parts.reduce((n, p) => n + p.points, 0), parts, missing, line: v.line, time: v.time, scale2 };
+  else parts.push({ name: "Alertness", value: v.mental ?? "alert", points: v.alert ? 0 : C.notAlertPoints, ...old("alert") });
+  const lines = [...new Set([v.line, ...[...from.values()].map((x) => x.line)])];
+  return { total: parts.reduce((n, p) => n + p.points, 0), parts, missing, line: v.line, lines, time: v.time, scale2 };
 }
 
 const NOT = /\b(no|not|never|if|unless|consider|would|call|for)\b[^.,;]{0,25}$/i;
@@ -63,15 +91,18 @@ const NOT = /\b(no|not|never|if|unless|consider|would|call|for)\b[^.,;]{0,25}$/i
 export function plainSeverity(vitals: Vitals[], chart: ChartLine[], excluded: Set<string>): SeverityResult {
   const reasons: SeverityReason[] = [];
   const scale2 = Boolean(oxygenTarget(chart.filter((l) => !excluded.has(l.id))));
-  const last = vitals[vitals.length - 1];
-  const now = last ? score(last, scale2) : undefined;
-  const first = vitals.length > 1 ? score(vitals[0], scale2) : undefined;
+  const cur = current(vitals);
+  const now = cur ? score(cur.now, scale2, cur.from) : undefined;
+  // The first full set of the day is what the last one is compared with.
+  const full = (v: Vitals) => [v.rr, v.spo2, v.systolic, v.hr, v.tempC].filter((x) => x !== undefined).length >= 4;
+  const start = vitals.find(full) ?? vitals[0];
+  const first = start && start !== vitals[vitals.length - 1] ? score(start, scale2) : undefined;
   if (now) {
     const three = now.parts.find((p) => p.points >= 3);
-    if (now.total >= C.unstableAtLeast) reasons.push({ level: "unstable", rule: "score", text: `Early-warning score ${now.total} at ${now.time} (${C.unstableAtLeast} or more)`, lines: [now.line], source: "rule" });
-    else if (now.total >= C.watcherAtLeast) reasons.push({ level: "watcher", rule: "score", text: `Early-warning score ${now.total} at ${now.time} (${C.watcherAtLeast} or more)`, lines: [now.line], source: "rule" });
-    if (three && C.watcherOnSingleThree) reasons.push({ level: "watcher", rule: "single", text: `${three.name} (${three.value}) alone scores 3 at ${now.time}`, lines: [now.line], source: "rule" });
-    if (first && now.total - first.total >= C.watcherOnRise) reasons.push({ level: "watcher", rule: "rise", text: `The score rose from ${first.total} at ${first.time} to ${now.total} at ${now.time}`, lines: [first.line, now.line], source: "rule" });
+    if (now.total >= C.unstableAtLeast) reasons.push({ level: "unstable", rule: "score", text: `Early-warning score ${now.total} at ${now.time} (${C.unstableAtLeast} or more)`, lines: now.lines, source: "rule" });
+    else if (now.total >= C.watcherAtLeast) reasons.push({ level: "watcher", rule: "score", text: `Early-warning score ${now.total} at ${now.time} (${C.watcherAtLeast} or more)`, lines: now.lines, source: "rule" });
+    if (three && C.watcherOnSingleThree) reasons.push({ level: "watcher", rule: "single", text: `${three.name} (${three.value}) alone scores 3 at ${three.time ?? now.time}`, lines: now.lines, source: "rule" });
+    if (first && now.total - first.total >= C.watcherOnRise) reasons.push({ level: "watcher", rule: "rise", text: `The score rose from ${first.total} at ${first.time} to ${now.total} at ${now.time}`, lines: [...new Set([first.line, ...now.lines])], source: "rule" });
   }
   for (const w of C.words) {
     const re = new RegExp(w.pattern, "i");

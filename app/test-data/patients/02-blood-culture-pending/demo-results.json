@@ -11,14 +11,35 @@
         },
         {
           "line": "C20",
-          "name": "3 days of fever, right flank pain and vomiting",
+          "name": "fever",
+          "main": false,
+          "trend": "worse",
+          "quote": "3 days of fever, right flank pain and vomiting."
+        },
+        {
+          "line": "C20",
+          "name": "right flank pain",
           "main": false,
           "trend": "same",
-          "quote": "34-year-old woman with 3 days of fever, right flank pain and vomiting."
+          "quote": "3 days of fever, right flank pain and vomiting."
+        },
+        {
+          "line": "C20",
+          "name": "vomiting",
+          "main": false,
+          "trend": "same",
+          "quote": "3 days of fever, right flank pain and vomiting."
         },
         {
           "line": "C26",
-          "name": "Fever up to 102.6 and heart rate 118 despite 2 liters of fluid",
+          "name": "Fever up to 102.6",
+          "main": false,
+          "trend": "worse",
+          "quote": "Fever up to 102.6 and heart rate 118 despite 2 liters of fluid."
+        },
+        {
+          "line": "C26",
+          "name": "heart rate 118",
           "main": false,
           "trend": "worse",
           "quote": "Fever up to 102.6 and heart rate 118 despite 2 liters of fluid."
@@ -70,13 +91,6 @@
           "resulted": false,
           "result_line": null,
           "quote": "Blood cultures x2: pending"
-        },
-        {
-          "line": "C22",
-          "what": "blood cultures x2 and urine culture",
-          "resulted": false,
-          "result_line": null,
-          "quote": "Blood cultures x2 and urine culture sent before antibiotics."
         }
       ],
       "plans": [
@@ -114,21 +128,21 @@
     }
   },
   "drafts": {
-    "16d63ce88a8aacc1": {
+    "6a641f9111fc6793": {
       "severity": {
         "level": "unstable",
-        "reason": "Early-warning score 9 at 17:30 with rising fever, tachycardia, and falling blood pressure despite fluids (C11, C26)",
+        "reason": "Early-warning score 9 at 17:30, with BP 98/58, HR 118, RR 22, T 102.6 F (C11).",
         "cites": [
-          "C11",
-          "C26"
+          "C11"
         ]
       },
       "summary": [
         {
-          "text": "34-year-old woman admitted with pyelonephritis with sepsis, on ceftriaxone and IV fluids. Fever up to 102.6 F and HR 118 despite 2 liters of fluid. Latest vitals at 17:30: BP 98/58, HR 118, RR 22, SpO2 95% on room air, T 102.6 F, alert. Lactate 2.6 at 14:35.",
+          "text": "34-year-old woman admitted with pyelonephritis with sepsis, treated with ceftriaxone and IV fluids. Fever up to 102.6 F and heart rate 118 despite 2 liters of fluid. Latest vitals at 17:30: BP 98/58, HR 118, RR 22, SpO2 95% on room air, T 102.6 F, alert. Lactate 2.6 mmol/L at 14:35.",
           "facts": [
             "F1",
-            "F3"
+            "F5",
+            "F6"
           ],
           "cites": [
             "C21",
@@ -140,43 +154,50 @@
       ],
       "actions": [
         {
-          "text": "Check the repeat lactate drawn at 20:00",
-          "facts": [
-            "F6"
-          ],
-          "cites": [
-            "C7",
-            "C28"
-          ]
-        },
-        {
-          "text": "Follow up blood cultures x2 and urine culture",
+          "text": "Check the repeat lactate at 20:00.",
           "facts": [
             "F9"
           ],
           "cites": [
-            "C22",
-            "C17",
+            "C28",
+            "C7"
+          ]
+        },
+        {
+          "text": "Follow up the urine culture.",
+          "facts": [
+            "F10"
+          ],
+          "cites": [
             "C16"
+          ]
+        },
+        {
+          "text": "Follow up the blood cultures x2.",
+          "facts": [
+            "F11"
+          ],
+          "cites": [
+            "C17"
           ]
         }
       ],
       "watch": [
         {
-          "if": "Systolic blood pressure is below 90 or lactate is above 4",
-          "then": "Give 500 mL lactated Ringer's and call rapid response",
+          "if": "Systolic blood pressure is below 90 or lactate is above 4,",
+          "then": "give 500 mL lactated Ringer's and call rapid response.",
           "facts": [
-            "F10"
+            "F12"
           ],
           "cites": [
             "C29"
           ]
         },
         {
-          "if": "Blood cultures grow gram-negative rods",
-          "then": "Call infectious disease to review the antibiotic",
+          "if": "Blood cultures grow gram-negative rods,",
+          "then": "call infectious disease to review the antibiotic.",
           "facts": [
-            "F11"
+            "F13"
           ],
           "cites": [
             "C30"

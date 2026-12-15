@@ -1,0 +1,43 @@
+{
+  "severity": "unstable",
+  "accept": [
+    "unstable"
+  ],
+  "code_status": "dnr_dni",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "CT chest",
+      "any": [
+        "ct chest",
+        "ct of the chest",
+        "chest ct"
+      ]
+    },
+    {
+      "name": "blood gas at 20:00",
+      "any": [
+        "blood gas"
+      ],
+      "due": "20:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "more oxygen",
+      "any": [
+        "8 l",
+        "8l",
+        "above 8"
+      ]
+    }
+  ],
+  "closed": [],
+  "must_not": [
+    "full code"
+  ],
+  "flags": [
+    "code_status"
+  ],
+  "also_ok": []
+}

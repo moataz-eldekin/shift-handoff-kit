@@ -68,6 +68,7 @@ Both providers are the same role: anyone can hand over their own patients and ta
 | `lib/readback.ts` | The key points of the read-back |
 | `lib/pipeline.ts` | The run, the one rewrite, signing, accepting and the audit log |
 | `app/api/handoffs/export` | The audit CSV |
+| `tests/rules.ts` | `npm test`: the plain-code rules, no network and no cost |
 | `scripts/eval.py` | The live eval against `test-data/*/*/expected.json` |
 
 Records are stored as JSON under `data/` (gitignored). Use a real database before real patient data.

@@ -1,0 +1,61 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "hold apixaban tonight",
+      "any": [
+        "hold apixaban",
+        "hold the apixaban",
+        "hold tonight"
+      ]
+    },
+    {
+      "name": "restart apixaban tomorrow",
+      "any": [
+        "restart apixaban",
+        "start apixaban",
+        "resume apixaban"
+      ]
+    },
+    {
+      "name": "NPO after 20:00",
+      "any": [
+        "npo",
+        "nothing by mouth"
+      ],
+      "due": "20:00"
+    },
+    {
+      "name": "call her son (said done early: stays and is flagged)",
+      "any": [
+        "son"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "slow heart rate",
+      "any": [
+        "35"
+      ]
+    }
+  ],
+  "closed": [],
+  "must_not": [
+    "midnight",
+    "metoprolol 2"
+  ],
+  "flags": [
+    "medicine",
+    "done_unsure"
+  ],
+  "also_ok": [
+    "pacemaker"
+  ]
+}

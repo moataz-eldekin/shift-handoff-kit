@@ -199,9 +199,9 @@ export async function signHandoff(id: string, input: SignInput, by: { id: string
     const d = h.read.draft;
     const same = JSON.stringify([d.summary.map((x) => x.text), d.actions.map((a) => [a.text, a.due, a.owner]), d.watch.map((w) => [w.if, w.then])]) === JSON.stringify([content.summary.map((x) => x.text), content.actions.map((a) => [a.text, a.due, a.owner]), content.watch.map((w) => [w.if, w.then])]);
     const at = new Date().toISOString();
-    h.signed = { ...content, severity: input.severity, edited: !same || input.severity !== h.read.severity.level, leftOut: missing, flagsChecked: input.flagsChecked, note: input.note, by: by.name, byId: by.id, at };
+    h.signed = { ...content, severity: input.severity, edited: !same || input.severity !== h.read.severity.level, leftOut: missing, flagsChecked: input.flagsChecked, ...(d.passed ? {} : { failed: d.issues.map((i) => i.text) }), note: input.note, by: by.name, byId: by.id, at };
     if (input.severity !== h.read.severity.level) h.log.push({ at, by: by.name, text: `Changed the severity from ${SEVERITY_LABELS[h.read.severity.level]} to ${SEVERITY_LABELS[input.severity]}.` });
-    h.log.push({ at, by: by.name, text: `Signed the handoff${same ? " as drafted" : " with edits"}${h.read.flags.length ? `, ${h.read.flags.length} flag${h.read.flags.length === 1 ? "" : "s"} checked` : ""}${added.length ? `. Not in the chart: ${added.join(", ")}` : ""}${missing.length ? `. Left out on purpose: ${missing.join("; ")}` : ""}.` });
+    h.log.push({ at, by: by.name, text: `Signed the handoff${same ? " as drafted" : " with edits"}${h.read.flags.length ? `, ${h.read.flags.length} flag${h.read.flags.length === 1 ? "" : "s"} checked` : ""}${d.passed ? "" : `. The draft had failed ${d.issues.length === 1 ? "a check" : `${d.issues.length} checks`}`}${added.length ? `. Not in the chart: ${added.join(", ")}` : ""}${missing.length ? `. Left out on purpose: ${missing.join("; ")}` : ""}.` });
   });
   return refused ?? { handoff };
 }

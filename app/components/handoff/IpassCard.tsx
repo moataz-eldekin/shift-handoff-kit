@@ -164,7 +164,7 @@ export function IpassCard({ h, read, readOnly, flagsLeft, checked, onSigned, onL
       <div className="flex flex-col gap-1">
         <h2 className="text-[24px] font-medium tracking-[-0.02em]">{d.passed ? "I-PASS handoff" : "I-PASS handoff: failed a check"}</h2>
         <p className="text-[14px] text-graphite">
-          Written by M1{d.attempts === 2 ? " and rewritten once" : ""}, checked by plain code. {d.passed ? "Every open item in the chart is here, and every number comes from a chart line." : "It still failed a check after one rewrite: fix it before you sign."} {readOnly ? `${h.provider.name} edits and signs it.` : "Edit anything, then sign."}
+          Written by M1{d.attempts === 2 ? " and rewritten once" : ""}, checked by plain code. {d.passed ? "Every open item Text to JSON read is here, and every number comes from a chart line." : "It still failed a check after one rewrite: fix it before you sign."} {readOnly ? `${h.provider.name} edits and signs it.` : "Edit anything, then sign."}
         </p>
       </div>
       <FromChart read={read} onLight={onLight} />
@@ -320,6 +320,32 @@ export function SignedCard({ h, read, onLight, children }: { h: Handoff; read: R
         </div>
         {children}
       </div>
+      {s.failed?.length || read.flags.length ? (
+        <div className="flex flex-col gap-2 rounded-[12px] border border-fog bg-cream p-4 text-[14px]">
+          {s.failed?.length ? (
+            <>
+              <p className="font-medium">The draft failed {s.failed.length === 1 ? "a check" : `${s.failed.length} checks`} before {s.by} signed it{s.edited ? " with edits" : " as it was"}. Ask about it.</p>
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                {s.failed.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {read.flags.length ? (
+            <>
+              <p className="font-medium">{s.by} checked before signing:</p>
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                {read.flags.map((f) => (
+                  <li key={f.id}>
+                    {f.text} <Cites ids={f.lines} onLight={onLight} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <FromChart read={read} onLight={onLight} />
       <Letter letter="I" title="Illness severity">
         <span>

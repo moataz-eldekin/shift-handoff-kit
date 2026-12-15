@@ -1,6 +1,6 @@
 # Shift Handoff Kit
 
-An open-source app that writes the end-of-shift handoff for a hospital unit. Give it each patient's chart for the day. Plain code works out what is still true: the newest code status wins, finished tasks drop off, a line copied from this morning's note does not come back as news. It scores how sick each patient is from the vital signs. Then a short I-PASS handoff is written, and plain code checks it both ways: nothing open is missing, and nothing is there that the chart does not say. The clinician going home edits and signs. The one taking over reads it back, and anything they did not say is highlighted before they can accept. Built on the [Sully API](https://sully.ai/api): [Sully Text to JSON](https://docs.sully.ai/text-to-json.md) reads every problem, task, pending result, if/then plan and code status with its exact words, and [Sully M1](https://docs.sully.ai/sully-m1.md) writes the handoff.
+An open-source app that writes the end-of-shift handoff for a hospital unit. Give it each patient's chart for the day. Plain code works out what is still true: the newest code status wins, finished tasks drop off, a line copied from this morning's note does not come back as news. It scores how sick each patient is from the vital signs. Then a short I-PASS handoff is written, and plain code checks it both ways: that nothing open it read is missing, and that the numbers, medicines and plans are in the chart. The clinician going home edits and signs. The one taking over reads it back, and anything they did not say is highlighted before they can accept. Built on the [Sully API](https://sully.ai/api): [Sully Text to JSON](https://docs.sully.ai/text-to-json.md) reads every problem, task, pending result, if/then plan and code status with its exact words, and [Sully M1](https://docs.sully.ai/sully-m1.md) writes the handoff.
 
 <p>
   <img src="docs/screenshots/handoff.png" alt="One patient's handoff: a code status that changed at midday flagged to check before signing, the I-PASS card with severity, summary and actions, and the day's chart on the right with line numbers" width="820">
@@ -14,13 +14,16 @@ An open-source app that writes the end-of-shift handoff for a hospital unit. Giv
 2. **Read the chart.** One Text to JSON request per patient ($0.05) returns every problem, task, pending result, if/then plan, held or stopped medicine, diet, allergy and code status, each with its line and the exact words. The answer is cached, so writing again pays only for M1.
 3. **Work out what is still true.** Plain code, no model:
    - The newest entry wins for code status, diet and each medicine. If an old order still says something else, it is flagged: "The order still says Full code: fix it before you leave."
-   - A task drops off only when a later line says it was done, the words match, and it was not done hours too early (the 14:00 potassium does not close the 22:00 one). If plain code cannot confirm it, the task stays and is flagged.
+   - "Restart it tomorrow" does not end tonight's hold: both are on the list.
+   - A task drops off only when a later line says it was done, the words match, and it was not done hours too early (the 14:00 potassium does not close the 22:00 one). "Ordered, not done yet" does not count. If plain code cannot confirm it, the task stays and is flagged.
+   - Giving potassium and checking potassium are never the same task. Two doses or two if/then plans merge only when every number, cut-off and medicine matches.
+   - The code status line is read a second time in plain code. If its words say something else ("would not want a breathing tube or CPR" read as DNI), the line wins and it is flagged.
    - A line about another patient is left out and flagged.
-   - A line that reads like something to do tonight, but that nothing in the handoff covers, is flagged too.
-4. **Score how sick they are.** The NEWS2 early-warning bands in [`config/severity.json`](app/config/severity.json), how much the score rose since the morning, and words such as "rapid response was called" suggest **Stable**, **Watcher** or **Unstable**. A chart with an oxygen target of 88 to 92% is scored on NEWS2's second oxygen scale. M1 takes a second look and can raise the level, never lower it.
+   - A line that looks like a task, plan, pending result, allergy or code status that was not read is flagged too.
+4. **Score how sick they are.** The NEWS2 early-warning bands in [`config/severity.json`](app/config/severity.json), how much the score rose since the morning, and words such as "rapid response was called" suggest **Stable**, **Watcher** or **Unstable**. Each vital sign counts at its newest value from the last 6 hours, so a blood pressure taken alone at 18:30 does not hide the fever and the fast heart rate of 17:00. A chart with an oxygen target of 88 to 92% is scored on NEWS2's second oxygen scale. M1 takes a second look and can raise the level, never lower it.
 5. **Write the handoff.** M1 gets the open facts and the chart, and writes a short summary, one action per open item and the if/then plans. Due times, owners, allergies and code status are not M1's to write: plain code copies them from the chart. If a Watcher or Unstable patient has no if/then plan, the handoff says so: "No plan is written for this patient: Ask the day team." The app never makes one up.
-6. **Check it both ways.** 15 checks in plain code. **Nothing missing:** every open task, pending result, plan (with every number and medicine in it), held medicine and new problem. **Nothing extra:** every number, time, medicine and dose is in the chart lines behind it, no diagnosis the chart does not name, nothing already done or replaced. A handoff that fails gets one rewrite with the exact problems. One that still fails is kept, marked, and shows why.
-7. **Two people sign.** The clinician going home ticks each flag, edits anything and signs. If an edit drops an open item, it must be added back or left out on purpose, and that is logged. If an edit adds a number the chart does not have ("400" for "40"), the app points it out. Then the clinician taking over reads the handoff back in their own words. Key points they did not say are highlighted, and "above 3.5" for "below 3.5" does not count. They say the missing ones or tick them, then take over. Nobody can accept their own handoff.
+6. **Check it both ways.** 15 checks in plain code. **Nothing missing:** every open task, pending result, plan (with every number and medicine in it), held medicine and new problem. **Nothing extra:** every number, time, medicine and dose with its unit is in the chart, no diagnosis or care step the lines behind it do not name ("and transfer to the ICU"), no "do not" the chart does not say, nothing already done or replaced. A handoff that fails gets one rewrite with the exact problems. One that still fails is kept, marked, and shows why, also to the clinician taking over.
+7. **Two people sign.** The clinician going home ticks each flag, edits anything and signs. If an edit drops an open item, it must be added back or left out on purpose, and that is logged. If an edit adds a number, a unit or a cut-off the chart does not have ("400" for "40", "above" for "below"), the app points it out. Then the clinician taking over reads the handoff back in their own words. Key points they did not say are highlighted. Saying the opposite does not count: "above 3.5" for "below 3.5", "give" for "hold", the wrong dose, or "already done" for something still to do. They say the missing ones or tick them, then take over. Nobody can accept their own handoff.
 8. **One page for the unit.** The unit sheet prints every patient, sickest first, with boxes to tick. An audit CSV exports who signed, who accepted and what was left out.
 
 <p>
@@ -28,7 +31,7 @@ An open-source app that writes the end-of-shift handoff for a hospital unit. Giv
 </p>
 
 <p>
-  <img src="docs/screenshots/unit.png" alt="The unit, sickest first, with everything due tonight across all patients on the right" width="820">
+  <img src="docs/screenshots/unit.png" alt="The unit, sickest first, with everything coming up across all patients on the right" width="820">
 </p>
 
 <p>
@@ -87,19 +90,26 @@ Eight synthetic patients in [`app/test-data/patients/`](app/test-data/patients/)
 
 [`app/scripts/eval.py`](app/scripts/eval.py) runs them through the app against the live API. A patient passes when the severity and code status are right, every open item is on the list with its time, nothing extra is, every plan is there, the problems in the chart were flagged, every check passed, and a second check in the script finds no number that is not in the chart.
 
-Results on December 15, 2026, every patient added fresh and run twice. The right column is the code in this repo:
+Results on December 16, 2026. The right column is the code in this repo, every patient added fresh and run twice:
 
-| Set | First run | After fixes |
+| Set | Very first run | After fixes |
 |---|---|---|
 | The 8 sample patients (the rules were tuned on these) | | **16 of 16** |
-| 4 fresh charts, written with their keys before the app had seen them | **6 of 8** | 8 of 8 |
+| 4 fresh charts, written with their keys before the app had seen them | **6 of 8** | 7 of 8 |
+| 4 harder charts, written the same way after an independent review broke the rules | **2 of 4** | 8 of 8 |
 
-The fresh charts are the more honest number. Both misses there were the same one: a call to the patient's daughter was merged into a blood count and left the list. It is fixed, but a new chart can still surprise the rules, which is why the clinician signs with the chart next to the handoff. A live run just before the last fix also passed 7 of 8 samples: a correct summary failed a check, a false alarm.
+The first runs are the more honest numbers for a chart the app has never seen. They missed a call to the family, a code status written in plain words, and the line between two plans. All are fixed, but a new chart can still surprise the rules, which is why the clinician signs with the chart next to the handoff. The one miss left on the fresh charts is a draft that left a tremor out of the summary: the app caught it, marked it as failed and showed why.
 
-Full output: [`app/eval/RESULTS.md`](app/eval/RESULTS.md) and [`app/eval/RESULTS-FRESH.md`](app/eval/RESULTS-FRESH.md). The same team wrote every chart and answer key, so this is a smoke test, not validation.
+Full output: [`RESULTS.md`](app/eval/RESULTS.md), [`RESULTS-FRESH.md`](app/eval/RESULTS-FRESH.md), [`RESULTS-HARD.md`](app/eval/RESULTS-HARD.md). `npm test` runs about 200 checks of the plain-code rules with no network call and no cost: wrong drafts that must fail, read-backs that say the opposite, doses and holds that must not vanish. The same team wrote every chart and answer key, so this is a smoke test, not validation.
 
 What testing fixed along the way:
 
+- **A dose vanished.** "Potassium chloride 40 mEq tonight" was treated as covered by the metabolic panel, because both are about potassium. Giving and checking are now separate.
+- **Two plans became one.** "Below 3.5, give 40 mEq" and "below 3.0, give 60 mEq" merged. Plans now merge only when every figure matches, and one line never holds two plans.
+- **Tonight's hold was lost** when a later note said to restart the medicine tomorrow.
+- **A sick patient scored 0** because the last vital signs line held only a blood pressure.
+- **A code status was read too narrowly.** "Would not want a breathing tube or CPR" came back as DNI. It is DNR/DNI.
+- **The read-back was too easy.** "If potassium is under 3.5, do nothing" counted as said.
 - **A call to the family disappeared.** "Her daughter wants a call tonight after the blood count" was merged into the blood count. Two tasks now merge only when almost nothing would be lost, and a call never merges into a test.
 - **An old order won.** A code status flag quoted the first order of the day instead of the newest one, and "DNR, but a breathing tube for a short trial is OK" was read as limited code. The newest order now counts, and the handoff shows the chart's exact words when they say more than the label.
 - **"Hold it if" became "hold it".** "Hold tonight's metoprolol if systolic is under 100" was read as a plain hold. A condition in the same sentence now makes it an if/then plan.
@@ -121,6 +131,8 @@ What testing fixed along the way:
 | [`app/lib/`](app/lib/) | Parsing, the Sully client, the sorting rules, severity, M1's prompt and its checks, the read-back, the store |
 | [`app/test-data/patients/`](app/test-data/patients/) | Eight synthetic patients with answer keys and recorded demo runs |
 | [`app/test-data/fresh/`](app/test-data/fresh/) | Four more charts, written before the app had seen them |
+| [`app/test-data/hard/`](app/test-data/hard/) | Four harder charts, written after an independent review broke the rules |
+| [`app/tests/rules.ts`](app/tests/rules.ts) | `npm test`: the plain-code rules, no network |
 | [`app/scripts/eval.py`](app/scripts/eval.py) | The live eval |
 | [`BUILD_PROMPT.md`](BUILD_PROMPT.md) | One prompt to rebuild it, plus the checklist before real patient data |
 
@@ -128,7 +140,7 @@ What testing fixed along the way:
 
 This is a working starting point, not a finished clinical product. Sign a BAA with Sully (self-serve in the [dashboard](https://dashboard.api.sully.ai)) and with every other vendor that touches patient data. Have your clinical leads own `config/severity.json`, pull charts from your EHR instead of pasting them, and use a real database. The full checklist is in [Part 2 of BUILD_PROMPT.md](BUILD_PROMPT.md#before-real-patients-use-it).
 
-It can only hand over what the chart says. Something the day team knows but did not write down is not in it. It supports the conversation between two clinicians and does not replace it. It is not medical advice.
+The checks cover what Text to JSON read. A line it misses is flagged when it looks like a task, a plan, a pending result, an allergy or a code status, but a missed problem may not be, so read the chart next to the handoff. It can only hand over what the chart says. Something the day team knows but did not write down is not in it. It supports the conversation between two clinicians and does not replace it. It is not medical advice.
 
 ## Related
 

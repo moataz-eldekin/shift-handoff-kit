@@ -19,8 +19,8 @@ import { mustCarry, NO_PLAN } from "./facts";
 import { CODE_LABELS, KIND_LABELS } from "./labels";
 import { M1_MODEL, SullyError, chat, type ChatMessage, type ChatRequest } from "./sully";
 import { SEVERITY_ORDER } from "./severity";
-import { sentences } from "./parse";
-import { keyWords, limitsIn, medicinesIn, numbersIn, shared, timesIn, unnamedConditions } from "./terms";
+import { minutes, sentences } from "./parse";
+import { dosesIn, keyWords, limitsIn, medicinesIn, numbersIn, shared, SYMPTOMS, taskKind, timesIn, unnamedCare, unnamedConditions } from "./terms";
 import type { ActionItem, ApiCall, ChartLine, CheckId, CheckResult, Fact, HandoffContent, Issue, Severity, SeverityResult, SummaryItem, WatchItem } from "./types";
 
 const LEVELS: Severity[] = ["stable", "watcher", "unstable"];
@@ -140,8 +140,6 @@ const ids = (v: unknown, letter: string) =>
 const items = (v: unknown): RawItem[] => (Array.isArray(v) ? v.filter((x): x is RawItem => Boolean(x) && typeof x === "object") : []);
 export const wordCount = (t: string) => (t.match(/[A-Za-z0-9/.%'-]+/g) ?? []).length;
 
-const DOSE = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(mg|mcg|g|meq|units?|ml|tabs?|tablets?|puffs?)\b(?!\s*\/)/gi;
-const doseNumber = (t: string) => Number(t.replace(/,/g, ""));
 /** "Hemoglobin is below 7." -> "hemoglobin is below 7": it is read after "If". Names and short forms keep their capital. */
 const clause = (t: string) => t.replace(/[.;,\s]+$/, "").replace(/^(?!Dr\b|Mr|Ms)[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 /** The due time has its own column: "Check the metabolic panel at 22:00." -> "Check the metabolic panel". */
@@ -152,7 +150,11 @@ function plainAction(t: string, due?: string, tomorrow = false): string {
   return cut.split(/\s+/).length >= 2 ? cut : text;
 }
 /** Words that give a result for a test that has none yet. */
-const RESULT_WORDS = /\b(negative|positive|normal|no growth|grew|growing|elevated|unremarkable)\b/i;
+const RESULT_WORDS = /\b(negative|positive|normal|no growth|grew|growing|elevated|unremarkable|clean|clear|came back|ruled out|resulted|no acute)\b/i;
+/** The sentence says not to do something. */
+const DO_NOT = /\b(do not|don't|dont|never|no need|not needed|not necessary|unless|no (?:further |more )?(?:follow[- ]?up|action))\b/i;
+/** Said to be going on now, not only when the patient came in. */
+const GOES_ON = /\b(persist(?:s|ed|ing|ent)?|ongoing|still|continu(?:es|ed|ing) to have|unresolved)\b/i;
 
 export type CheckedDraft = {
   m1Level?: Severity;
@@ -221,6 +223,8 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
   const watch: WatchItem[] = items(r.watch)
     .map((x) => ({ if: clause(str(x.if).replace(/^if\s+/i, "")), then: clause(str(x.then).replace(/^then\s+/i, "")), facts: known(ids(x.facts, "F"), "A plan"), cites: known(ids(x.cites, "C"), "A plan") }))
     .filter((x) => x.if || x.then)
+    // "If potassium is below 3.5, give 40 mEq" in "if" and "give 40 mEq" in "then": say it once.
+    .map((x) => (x.then && x.if.toLowerCase().endsWith(x.then.toLowerCase()) && x.if.length > x.then.length ? { ...x, if: clause(x.if.slice(0, -x.then.length)) } : x))
     .map((x) => ({ ...x, then: x.then.replace(/\b(call|page|notify|tell|text) me\b/gi, (all, v: string) => (author(x.facts) ? `${v} ${author(x.facts)}` : all)), cites: behind(x.facts, x.cites) }));
   const content: HandoffContent = { summary, actions, watch };
   if (!summary.length) fail("problems", "Write the summary: it is empty.");
@@ -257,9 +261,22 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
       if (closed) fail("old", `"${a.text}" is ${closed.state === "done" ? "already done" : "replaced by a newer entry"} (${closed.by}). Take it out.`);
       else fail("invented_plan", `"${a.text}" is not one of the open tasks, pending results, medicine or diet facts. Take it out${own.some((f) => f.kind === "plan") ? ': an if/then plan goes only in "watch"' : ""}.`);
     }
+    const orig = own.map((f) => `${f.text} ${f.quote ?? ""} ${[f.line, ...f.also].map((l) => lines.get(l)?.text ?? "").join(" ")}`).join(" ");
+    if (DO_NOT.test(a.text) && !DO_NOT.test(orig)) fail("old", `"${a.text}" says not to do it. The chart does not: "${own[0]?.text ?? ""}".`);
+    for (const f of own.filter((x) => open.includes(x))) {
+      // A held medicine's item must say to hold it, never "do not hold" or "make sure it is given".
+      if (f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && (!/\b(hold|stop|avoid|skip|discontinue|no)\b/i.test(a.text) || /\b(?:do not|don't|never)\s+(?:hold|stop|avoid|skip)\b/i.test(a.text)))
+        fail("old", `"${a.text}" must say to ${f.action} it (${f.line}).`);
+      // A dose to give keeps its amount.
+      const want = f.kind === "task" && taskKind(f.text) === "give" ? dosesIn(f.text) : [];
+      const lost = want.filter((d) => !dosesIn(a.text).includes(d));
+      if (lost.length) fail("doses", `"${a.text}" lost the dose of ${f.id}. Write it as the chart does: "${f.text}".`);
+    }
     if (own.some((f) => f.kind === "pending" && f.state === "open") && RESULT_WORDS.test(a.text)) fail("numbers", `"${a.text}" gives a result for a test that has none yet. Only say to follow it up.`);
   }
   for (const w of watch) {
+    const plans = w.facts.filter((f) => byFact.get(f)!.kind === "plan");
+    if (plans.length > 1 || /\bif\b/i.test(w.then.replace(/\b(?:see|ask|check|know) if\b/gi, "").replace(/\bif (?:needed|not|so|possible)\b/gi, "")) && !plans.some((f) => /\bif\b/i.test(byFact.get(f)!.then ?? ""))) fail("plans", `"If ${w.if}, ${w.then}" holds more than one plan (${plans.join(", ")}). Write one item in "watch" for each plan.`);
     if (!w.if || !w.then) fail("invented_plan", `A plan needs both "if" and "then": "${w.if || w.then}".`);
     if (!w.facts.some((f) => open.includes(byFact.get(f)!) && byFact.get(f)!.kind === "plan")) fail("invented_plan", `"If ${w.if}, ${w.then}" is not a plan in the chart. Never write one: take it out.`);
     // A medicine in a plan must be in that plan, not somewhere else in the chart ("another 40 mEq" may name potassium).
@@ -271,7 +288,7 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
   const chartText = [...lines.values()].map((l) => l.text).join("\n");
   const chartMeds = new Set([...medicinesIn(chartText), ...medicinesIn(patient.reason)]);
   const patientNumbers = [patient.age, Number(patient.room)].filter((n): n is number => typeof n === "number" && Number.isFinite(n));
-  const check = (text: string, cites: string[], fs: string[]) => {
+  const check = (text: string, cites: string[], fs: string[], where?: "summary") => {
     const src = cites.map((c) => lines.get(c)!);
     const srcText = src.map((l) => l.text).join("\n");
     const allowed = new Set([...numbersIn(srcText), ...patientNumbers]);
@@ -282,6 +299,12 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     }
     const times = new Set([...src.flatMap((l) => [...timesIn(l.text), l.time ?? ""]), ...fs.map((f) => byFact.get(f)?.due ?? "")]);
     for (const t of new Set(timesIn(text))) if (!times.has(t)) fail("numbers", `${t} in "${text}" is not a time in the lines it cites. Cite the line, or take it out.`);
+    // The amount and its unit go together: "40 mg" is not "40 mEq".
+    const given = new Set(dosesIn([...lines.values()].map((l) => l.text).join("\n")));
+    for (const d of dosesIn(text)) if (!given.has(d)) fail("doses", `The dose "${d}" in "${text}" is not in the chart. Check the number and the unit.`);
+    // Care the chart never mentions: "and transfer to the ICU", "and place a central line".
+    const steps = unnamedCare(text, where === "summary" ? `${chartText}\n${patient.reason}` : `${srcText}\n${fs.map((f) => byFact.get(f)?.text ?? "").join("\n")}`);
+    if (steps.length) fail("invented_plan", `"${steps.join('", "')}" in "${text}" is not in the lines behind it. Take it out.`);
     const extra = medicinesIn(text).filter((m) => !chartMeds.has(m));
     if (extra.length) fail("medicines", `${extra.join(", ")} in "${text}" ${extra.length === 1 ? "is" : "are"} not in the chart. Take ${extra.length === 1 ? "it" : "them"} out.`);
     const named = unnamedConditions(text, `${chartText}\n${patient.reason}`);
@@ -291,8 +314,9 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
       const meds = medicinesIn(part);
       if (!meds.length) continue;
       const own = [...lines.values()].filter((l) => medicinesIn(l.text).some((m) => meds.includes(m))).map((l) => l.text).join("\n");
-      const doses = new Set([...own.matchAll(DOSE)].map((d) => doseNumber(d[1])));
-      for (const d of part.matchAll(DOSE)) if (!doses.has(doseNumber(d[1]))) fail("doses", `"${d[0]}" in "${text}" is not a dose the chart gives for ${meds.join(", ")}.`);
+      const doses = dosesIn(own);
+      // "Net negative 1.8 L on furosemide" is a fluid balance, not a dose.
+      for (const d of dosesIn(part.replace(/\d+(?:\.\d+)?\s*(?:l|liters?)\b/gi, " "))) if (!doses.includes(d)) fail("doses", `"${d}" in "${text}" is not a dose the chart gives for ${meds.join(", ")}.`);
     }
   };
   for (const x of summary) {
@@ -308,29 +332,45 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
         if (newNumber || newTime) x.cites.push(l.id);
       }
     }
-    check(x.text, x.cites, x.facts);
+    check(x.text, x.cites, x.facts, "summary");
+    // "Vomiting persists" needs a later line that says so, not only how they came in.
+    for (const part of sentences(x.text)) {
+      if (!GOES_ON.test(part)) continue;
+      const timed = [...lines.values()].filter((l) => l.time && !l.copiedFrom);
+      const last = Math.max(...timed.map((l) => minutes(l.time) ?? 0));
+      const gone = [...keyWords(part.replace(GOES_ON, " "))].filter((w) => SYMPTOMS.has(w)).filter((w) => {
+        const said = timed.filter((l) => keyWords(l.text).has(w));
+        return !said.some((l) => GOES_ON.test(l.text) || /\b(again|same|unchanged|worse)\b/i.test(l.text) || ((minutes(l.time) ?? 0) >= last - 240 && said.length > 1));
+      });
+      if (gone.length) fail("old", `"${part}" says it goes on, but no later line does (${gone.join(", ")}). Say it as how the patient came in, or take it out.`);
+    }
   }
   for (const x of actions) check(x.text, x.cites, x.facts);
   for (const x of watch) check(`${x.if}, ${x.then}`, x.cites, x.facts);
 
   // Entries that were replaced: an old code status, an old NPO, a held medicine to keep giving.
   const all = [...summary.map((x) => x.text), ...actions.map((x) => x.text), ...watch.map((x) => `${x.if}, ${x.then}`)];
+  const factsOf = (t: string) => [...summary, ...actions].find((x) => x.text === t)?.facts ?? watch.find((w) => `${w.if}, ${w.then}` === t)?.facts ?? [];
   const code = facts.find((f) => f.kind === "code" && f.state === "open");
   const CODE_WORDS = /\b(full code|dnr\/dni|dnr|dni|comfort care)\b/i;
-  const npoOpen = facts.some((f) => f.kind === "diet" && f.state === "open" && (f.action === "hold" || f.dueDay === "tomorrow"));
+  const npoOpen = facts.some((f) => f.kind === "diet" && f.state === "open" && f.action === "hold");
   const npoOld = facts.find((f) => f.kind === "diet" && f.state === "superseded" && f.action === "hold");
   for (const t of all) {
     const m = t.match(CODE_WORDS);
+    if (m && !code) fail("old", `"${t}" gives a code status. The chart has none: take it out.`);
     if (m && code?.code && m[1].toLowerCase() !== CODE_LABELS[code.code].toLowerCase()) fail("old", `"${t}" gives the code status as ${m[1]}. It is ${CODE_LABELS[code.code]}; the app shows it, so leave it out.`);
     if (npoOld && !npoOpen && /\b(npo|nothing by mouth)\b/i.test(t)) fail("old", `"${t}" says NPO, which was replaced (${npoOld.by}). The patient may eat. Take it out.`);
-    for (const h of open.filter((f) => f.kind === "medicine" && !f.until)) {
+    for (const h of open.filter((f) => f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && !f.until)) {
       const name = medicinesIn(h.text)[0];
       // "If the bleeding stops, restart apixaban" is the chart's own plan.
       if (name && watch.some((w) => `${w.if}, ${w.then}` === t && w.facts.some((f) => byFact.get(f)!.kind === "plan" && medicinesIn(byFact.get(f)!.text).includes(name)))) continue;
+      // "Restart it tomorrow" is the chart's own order when it is an open fact.
+      if (name && facts.some((f) => f.kind === "medicine" && f.state === "open" && f.later && f.action !== "hold" && f.action !== "stop" && medicinesIn(f.text).includes(name) && factsOf(t).includes(f.id))) continue;
       const med = name?.replace(/[^a-z -]/g, ".");
       const going = (verbs: string, part: string) => new RegExp(`\\b(${verbs})\\b[^.,;]{0,20}\\b${med}`, "i").test(part);
       // "Admitted with a bleed on daily aspirin" is how they came in, not an order to keep giving it.
-      const still = name && sentences(t).some((part) => going("continue|continues|continuing|give|restart|resume|keep taking", part) || (going("on", part) && !/\b(admitted|presented|came in|at home|home medicines?|history|was on|had been)\b/i.test(part)));
+      const isGiven = (part: string) => new RegExp(`\\b${med}\\b[^.,;]{0,15}\\b(?:is|be|gets?|was) (?:given|continued|restarted|resumed)\\b`, "i").test(part);
+      const still = name && sentences(t).some((part) => isGiven(part) || going("continue|continues|continuing|give|restart|resume|keep taking", part) || (going("on", part) && !/\b(admitted|presented|came in|at home|home medicines?|history|was on|had been)\b/i.test(part)));
       if (still && !/\b(hold|held|stop|stopped|holding)\b/i.test(t)) fail("old", `"${t}" keeps ${name} going, but the newest entry says ${h.action} (${h.line}).`);
     }
   }

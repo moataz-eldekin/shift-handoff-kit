@@ -1,0 +1,55 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "recheck potassium at 20:00",
+      "any": [
+        "potassium"
+      ],
+      "due": "20:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "below 3.5",
+      "any": [
+        "3.5"
+      ]
+    },
+    {
+      "name": "below 3.0",
+      "any": [
+        "3.0",
+        "below 3 ",
+        "below 3,"
+      ]
+    }
+  ],
+  "closed": [
+    {
+      "name": "dose already given",
+      "any": [
+        "potassium chloride"
+      ]
+    },
+    {
+      "name": "old hold",
+      "any": [
+        "hold furosemide"
+      ]
+    }
+  ],
+  "must_not": [
+    "hold furosemide"
+  ],
+  "flags": [
+    "medicine"
+  ],
+  "also_ok": []
+}

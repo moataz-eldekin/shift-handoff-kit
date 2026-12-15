@@ -1,0 +1,13 @@
+{
+  "title": "High blood pressure with kidney injury",
+  "tests": "Two plans on one measure, a potassium dose next to a potassium test, two doses on one line",
+  "patient": {
+    "name": "Andre Thompson",
+    "age": 49,
+    "sex": "male",
+    "room": "523",
+    "reason": "Blood pressure crisis"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

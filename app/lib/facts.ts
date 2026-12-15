@@ -6,6 +6,8 @@
  *     counts as old as its first copy, so a stale "NPO" or "Full code" cannot beat the newer entry
  *   - a task drops off only when a later line says it was done and names the same thing; when plain code cannot
  *     confirm that, the task stays and is flagged
+ *   - giving a medicine and checking its level are never the same task; two doses or two if/then plans merge only
+ *     when every number, cut-off and medicine is the same
  *   - entries that disagree are flagged for the outgoing clinician to check before signing
  *
  * Every fact keeps the line it came from and the exact words. Browser-safe.
@@ -14,7 +16,7 @@ import unit from "@/config/unit.json";
 import { CODE_LABELS } from "./labels";
 import { minutes, writtenAt } from "./parse";
 import { findQuote } from "./quote";
-import { coveredByPanel, keyWords, medicinesIn, numbersIn, pad, sameTask, sameThing, shared, timesIn, unnamedConditions } from "./terms";
+import { codesIn, coveredByPanel, dosesIn, keyWords, medicinesIn, numbersIn, pad, sameFigures, sameTask, sameThing, shared, taskKind, timesIn, unnamedCare, unnamedConditions } from "./terms";
 import type { ChartLine, CodeStatus, Fact, FactKind, Flag, FlagKind, Severity } from "./types";
 
 type Row = Record<string, unknown>;
@@ -143,7 +145,11 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     if (!["hold", "stop", "start", "continue", "change"].includes(action) || !name) continue;
     // "Hold metoprolol if systolic is under 100" is an if/then plan, not a hold.
     const here = place(r)?.line;
-    const VERB = { hold: /\b(hold|skip)\b/i, stop: /\b(stop|discontinue)\b/i, start: /\b(start|give|add|begin)\b/i, continue: /\b(continue|keep)\b/i, change: /\b(change|switch|increase|decrease|raise|lower)\b/i }[action];
+    const text = byId.get(here ?? "")?.text ?? "";
+    // "Metoprolol was stopped at home 3 days ago" is history, and "no dialysis today" is not a medicine.
+    if (/\b(was|were|had been|has been|stopped|stopping)\b[^.;]*\b(at home|before (?:admission|coming in)|(?:\d+|one|two|three|four|five|six|a few|several) (?:days?|weeks?|months?|years?) ago|last (?:week|month|year))\b/i.test(text)) continue;
+    if (!medicinesIn(name).length && unnamedCare(name, "").length) continue;
+    const VERB = { hold: /\b(hold|skip)\b/i, stop: /\b(stop|discontinue)\b/i, start: /\b(start|restart|resume|give|add|begin)\b/i, continue: /\b(continue|keep)\b/i, change: /\b(change|switch|increase|decrease|raise|lower)\b/i }[action];
     if (facts.some((f) => f.kind === "plan" && f.line === here && VERB.test(f.then ?? "") && medicinesIn(f.then ?? "").includes(name))) continue;
     const cond = byId.get(here ?? "")?.text.match(/^((?:please )?(?:hold|skip|stop|give|start|restart|continue)\b[^.;]*?),? if ([^.;]+)/i);
     if (cond && medicinesIn(cond[1]).includes(name)) {
@@ -151,18 +157,44 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
       continue;
     }
     const detail = ns(r.detail);
-    const due = detail ? timesIn(detail)[0] : undefined;
+    // What this line says about this order alone: "restart it tomorrow" in "hold it tonight and restart it tomorrow".
+    const said = `${clauseOf(byId.get(here ?? "")?.text ?? "", action, VERB)} ${detail ?? ""}`;
+    const stopping = action === "hold" || action === "stop";
+    const nextDay = /\b(tomorrow|in the morning|next (day|morning|week)|day after|after (the|his|her|their) (procedure|surgery|operation|cath\w*|scan|endoscopy))\b/i.test(said);
+    // "Hold it until after the procedure tomorrow" holds from now; "hold metformin tomorrow morning" does not.
+    const later = stopping ? nextDay && !/\b(until|till|tonight|today|now|from tonight|before|after|for)\b/i.test(said) : action !== "continue" || nextDay ? nextDay || (action !== "continue" && /\btonight\b/i.test(said)) : false;
+    const time = timesIn(detail ?? "")[0] ?? (action === "start" || action === "change" ? timesIn(said)[0] : undefined);
+    const ahead = time !== undefined && (minutes(time) ?? 0) >= (minutes(handoffAt) ?? 0);
+    const due = stopping || ahead || (later && nextDay) ? time : undefined;
     // "No sedatives" is something to avoid, not something to stop.
     const avoid = (action === "stop" || action === "hold") && !medicinesIn(name).length && /^(no|avoid)\b/i.test(byId.get(here ?? "")?.text ?? "");
-    add("medicine", `${avoid ? "avoid" : action} ${name}${detail ? `, ${detail}` : ""}`, r, { action, due: action === "hold" || action === "stop" ? due : undefined, dueDay: due ? "today" : undefined });
+    add("medicine", `${avoid ? "avoid" : action} ${name}${detail ? `, ${detail}` : ""}`, r, { action, due, dueDay: later && nextDay ? "tomorrow" : due ? "today" : undefined, later: later || (!stopping && ahead) || undefined });
   }
-  for (const r of rows(raw, "diet")) add("diet", s(r.what), r, { action: r.npo === true ? "hold" : "continue", dueDay: r.later === true ? "tomorrow" : undefined });
+  for (const r of rows(raw, "diet")) {
+    const f = add("diet", s(r.what), r, { action: r.npo === true ? "hold" : "continue", later: r.later === true || undefined });
+    if (!f?.later) continue;
+    // The chart's own time: midnight only when it says midnight, blank when it gives none.
+    const words = `${f.text} . ${f.quote ?? ""} . ${byId.get(f.line)!.text}`;
+    f.due = timesIn(words.match(/\b(?:after|from|at|starting|beginning|since|past)\s+(?:about\s+)?(?:midnight|noon|\d[^\s,;]*(?:\s*[ap]\.?m\.?)?)/i)?.[0] ?? "")[0];
+    if (f.due) f.dueDay = (minutes(f.due) ?? 0) < Math.min(720, minutes(handoffAt) ?? 0) ? "tomorrow" : "today";
+    else if (/\b(tomorrow|in the morning)\b/i.test(words)) f.dueDay = "tomorrow";
+  }
   for (const r of rows(raw, "allergies")) {
     const name = s(r.name).charAt(0).toUpperCase() + s(r.name).slice(1);
     const f = add("allergy", ns(r.reaction) ? `${name} (${s(r.reaction)})` : name, r);
     if (f && /^(none|no known)/i.test(name)) f.found ||= /\b(nkda|nka|no known|none)\b/i.test(byId.get(f.line)!.text);
   }
-  for (const r of rows(raw, "code_status")) if (CODES.includes(s(r.status) as CodeStatus)) add("code", CODE_LABELS[s(r.status) as CodeStatus], r, { code: s(r.status) as CodeStatus });
+  for (const r of rows(raw, "code_status")) {
+    const status = s(r.status) as CodeStatus;
+    const p = place(r);
+    if (!CODES.includes(status) || !p) continue;
+    // Read the line again in plain code. When it plainly says something else ("no breathing tube or CPR" read as DNI), the line wins, and it is flagged.
+    const line = byId.get(p.line)!;
+    const own = codesIn(line.text);
+    const code = own.length === 1 && status !== "limited" && own[0] !== status ? own[0] : status;
+    add("code", CODE_LABELS[code], r, { code });
+    if (code !== status && !excluded.has(line.id)) flag("code_status", `${line.id} was first read as ${CODE_LABELS[status]}, but its words say ${CODE_LABELS[code]}: "${line.text}" Check the code status with the team before you sign.`, [line.id]);
+  }
 
   // "Get a CT angiogram" inside "if hemoglobin is below 8 ..." is part of the plan, not a task for tonight.
   for (const t of facts.filter((f) => f.kind === "task" && !f.due)) {
@@ -212,26 +244,48 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
   } else flag("no_code", "No code status is written in the chart. Ask before you hand over.", []);
 
   // ---------- Diet: the newest entry wins; "NPO after midnight" is a later change and stays ----------
-  const dietNow = live("diet").filter((f) => f.dueDay !== "tomorrow");
+  const dietNow = live("diet").filter((f) => !f.later);
   const diet = newest(dietNow);
   for (const f of dietNow) {
     if (f !== diet) close(f, "superseded", diet.line);
   }
-  const later = live("diet").filter((f) => f.dueDay === "tomorrow");
-  for (const f of later.slice(1)) {
-    later[0].also.push(f.line);
-    close(f, "superseded", later[0].line);
+  // Two later changes of the same kind ("NPO after midnight", "NPO after 20:00"): the newest wins, and a different time is flagged.
+  for (const stop of [true, false]) {
+    const later = live("diet").filter((f) => f.later && (f.action === "hold") === stop);
+    const last = newest(later);
+    // Said twice with the same time: the first wording is usually the fuller one.
+    const win = later.find((f) => f.due === last?.due) ?? last;
+    for (const f of later) {
+      if (f === win) continue;
+      if (f.due === win.due) win.also.push(f.line);
+      else if (f.due && win.due) flag("medicine", `Two times for the diet change: "${f.text}" (${f.line}) and "${win.text}" (${win.line}). The handoff uses the newest one. Check it.`, [win.line, f.line]);
+      else win.due ??= f.due;
+      close(f, "superseded", win.line);
+    }
   }
-  if (later[0]) {
-    later[0].due = "00:00";
-    later[0].dueDay = "tomorrow";
+
+  // "Start heparin at 21:00" read both as a task and as a medicine is one thing: the task carries it.
+  for (const m of live("medicine").filter((f) => f.later && f.action !== "hold" && f.action !== "stop")) {
+    const names = medicinesIn(m.text);
+    const t = live("task").find((x) => x.line === m.line && medicinesIn(x.text).some((n) => names.includes(n)));
+    if (!t) continue;
+    t.due ??= m.due;
+    t.dueDay ??= m.dueDay;
+    facts.splice(facts.indexOf(m), 1);
   }
 
   // ---------- Medicines: per medicine, the newest entry wins; a hold against a continue or an active order is flagged ----------
   for (const name of new Set(live("medicine").map((f) => medicinesIn(f.text)[0] ?? f.text))) {
-    const list = live("medicine").filter((f) => (medicinesIn(f.text)[0] ?? f.text) === name);
-    const win = newest(list);
+    const all = live("medicine").filter((f) => (medicinesIn(f.text)[0] ?? f.text) === name);
     const stops = (f: Fact) => f.action === "hold" || f.action === "stop";
+    // "Restart it tomorrow" does not end tonight's hold: both stay. The newest of each later change is kept.
+    for (const stop of [true, false]) {
+      const ahead = all.filter((f) => f.later && stops(f) === stop);
+      for (const f of ahead) if (f !== newest(ahead) && (f.due ?? "") === (newest(ahead).due ?? "") && f.dueDay === newest(ahead).dueDay) close(f, "superseded", newest(ahead).line);
+    }
+    const list = all.filter((f) => !f.later);
+    const win = newest(list);
+    if (!win) continue;
     const differ = list.filter((f) => f !== win && f.line !== win.line && stops(f) !== stops(win));
     for (const f of list) if (f !== win) close(f, "superseded", win.line);
     const order = stops(win) ? chart.find((l) => l.order && !excluded.has(l.id) && l.id !== win.line && medicinesIn(l.text).includes(name) && !/\b(hold|stop|discontinue)\b/i.test(l.text)) : undefined;
@@ -243,7 +297,7 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     } else if (differ.length || order) {
       flag(
         "medicine",
-        `${cap(name)}: the newest entry (${when(win.line) ?? win.line}) says ${win.action}${differ.length ? `, and an earlier one (${when(differ[0].line) ?? differ[0].line}) says ${differ[0].action}` : ""}.${order ? " The order is still active: change it before you leave." : ""} The handoff says ${win.action}.`,
+        `${cap(name)}: the newest entry (${when(win.line) ?? win.line}) says ${win.action}${differ.length ? `, and an earlier one (${when(differ[0].line) ?? differ[0].line}) says ${differ[0].action}` : ""}.${order ? " The order is still active: change it before you leave." : ""} ${stops(win) ? `The handoff says ${win.action}.` : "The handoff leaves the old entry out."}`,
         [win.line, ...differ.map((f) => f.line), ...(order ? [order.id] : [])],
       );
     }
@@ -258,17 +312,16 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     const due = dueMinutes(f);
     const own = closing?.id === f.line;
     const names = closing ? shared(f.text, `${closing.note ?? ""} ${closing.text}`).length > 0 : false;
-    // The same line may say it was done ("Chest X-ray done at 11:20").
-    const saidHere = own && /\b(done|given|drawn|taken|completed|resulted|finished|called|told|notified|informed|signed|seen|placed|started|switched|sent|removed|pulled|inserted|administered|transfused|passed|performed|received|cancelled|canceled|shows|showed)\b/i.test(closing!.text) && !/\bnot (yet )?(done|given|drawn|completed|called)\b|\bhave not\b|\bhas not\b/i.test(closing!.text);
-    // A lab line carries the time of the test, which can be a little before the note that says it was sent.
     const laterLine = closing && !own && at(closing.id) >= at(f.line) - (f.kind === "pending" ? 60 : 0) && !excluded.has(closing.id);
+    // The line must say it happened ("Chest X-ray done at 11:20") or give the result, and not say the opposite.
+    const says = closing ? reportsDone(f, closing) : false;
     // Done hours before it is due is another round of the same test, not this one.
-    const tooEarly = due !== undefined && closing ? due - at(closing.id) > 90 || due > handoff : false;
-    if (names && !tooEarly && (saidHere || laterLine)) {
-      close(f, "done", closing!.id);
-    } else if (saysDone.has(f) && !tooEarly) {
-      unsure.push({ f, from: closing?.id });
-    }
+    const gap = due !== undefined && closing ? due - at(closing.id) : 0;
+    const early = due !== undefined && (gap > 90 || due > handoff);
+    if (saysDone.has(f) && names && says && !early && (own || laterLine)) close(f, "done", closing!.id);
+    // A call or a dose reported early ("called him at 18:35", due by 21:00) may be this one: ask. A lab hours early is not.
+    else if (saysDone.has(f) && names && (!early || (says && (gap <= 90 || taskKind(f.text) === "call" || taskKind(f.text) === "give")))) unsure.push({ f, from: closing?.id });
+    else if (saysDone.has(f) && !early) unsure.push({ f, from: closing?.id });
   }
   // A task a done line reports also closes the order for it.
   for (const f of live("task")) {
@@ -292,6 +345,8 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
   // "Cardiology to see today" is done once there is a later cardiology note.
   for (const t of live("task")) {
     if (!/\b(see|consult|evaluate|evaluation)\b/i.test(`${t.text} ${t.quote ?? ""}`)) continue;
+    // "To see again tomorrow" is the next visit, not the one already written.
+    if (t.dueDay === "tomorrow" || /\b(again|tomorrow|in the morning)\b/i.test(`${t.text} ${byId.get(t.line)!.text}`)) continue;
     const note = chart.find((l) => !l.heading && l.note && at(l.id) > at(t.line) && !excluded.has(l.id) && shared(t.text, l.note.replace(/\b(progress|nursing|note|consult)\b/gi, "")).length > 0);
     if (note) close(t, "done", note.id);
   }
@@ -306,7 +361,7 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     close(t, "superseded", panel.line);
   }
   mergeSame(live("pending"), (a, b) => sameThing(a.text, b.text), at);
-  mergeSame(live("plan"), (a, b) => sameThing(a.if ?? "", b.if ?? "") && sameThing(a.then ?? "", b.then ?? ""), at);
+  mergeSame(live("plan"), (a, b) => sameThing(a.if ?? "", b.if ?? "") && sameThing(a.then ?? "", b.then ?? "") && sameFigures(a.if ?? "", b.if ?? "") && sameFigures(a.then ?? "", b.then ?? ""), at);
   mergeSame(live("problem"), (a, b) => sameThing(a.text, b.text), at);
   mergeSame(live("allergy"), (a, b) => sameThing(a.text, b.text), at);
   // "Send a urine sample" and "urinalysis: pending" are one thing to follow.
@@ -319,8 +374,8 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
   }
   // "NPO after midnight" and "hold apixaban" are already facts of their own kind.
   for (const t of live("task")) {
-    const twin = [...live("diet").filter((d) => d.dueDay), ...live("medicine").filter((m) => m.action === "hold" || m.action === "stop")].find((x) =>
-      x.kind === "diet" ? /\b(npo|nothing by mouth|nil by mouth)\b/i.test(t.text) : /\b(hold|stop)\b/i.test(t.text) && medicinesIn(t.text).some((m) => medicinesIn(x.text).includes(m)),
+    const twin = [...live("diet").filter((d) => d.later), ...live("medicine").filter((m) => m.action === "hold" || m.action === "stop")].find((x) =>
+      x.kind === "diet" ? x.action === "hold" && /\b(npo|nothing by mouth|nil by mouth)\b/i.test(t.text) && (!t.due || !x.due || t.due === x.due) : /\b(hold|stop)\b/i.test(t.text) && medicinesIn(t.text).some((m) => medicinesIn(x.text).includes(m)),
     );
     if (twin) {
       twin.also.push(t.line);
@@ -356,9 +411,34 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
  */
 export function unreadFlags(flags: Flag[], facts: Fact[], chart: ChartLine[], excluded: Set<string>, cited: string[], actions: { text: string; due: string }[], handoffAt: string): void {
   const used = new Set([...cited, ...facts.flatMap((f) => [f.line, ...f.also, f.by ?? ""])]);
-  const known = new Set(facts.filter((f) => f.kind === "medicine").flatMap((f) => medicinesIn(f.text)));
+  const known = new Set(facts.filter((f) => f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && !f.later).flatMap((f) => medicinesIn(f.text)));
   const handoff = minutes(handoffAt) ?? 0;
+  const has = (kind: FactKind, line: string) => facts.some((f) => f.kind === kind && (f.line === line || f.also.includes(line)));
+  const code = facts.find((f) => f.kind === "code" && f.state === "open")?.code;
+  const told = new Set<string>();
+  const tell = (l: ChartLine, why: string) => {
+    told.add(l.id);
+    flags.push({ id: `W${flags.length + 1}`, kind: "unread", text: `"${l.text.replace(/[.\s]+$/, "")}" ${why}`, lines: [l.id] });
+  };
+  // A line that plainly holds a code status, an allergy, an if/then plan or a pending result, and was not read as one.
   for (const l of chart) {
+    if (l.heading || excluded.has(l.id) || l.copiedFrom) continue;
+    const named = codesIn(l.text).filter((c) => c !== code);
+    if (named.length && !has("code", l.id) && !(has("plan", l.id) || /\b(discuss|talk|ask|clarify|address|confirm)\b/i.test(l.text))) tell(l, "names a code status the app did not use. Check the code status before you sign.");
+    else if ((/allerg/i.test(l.section) || /\ballerg(y|ic) to\b/i.test(l.text)) && !has("allergy", l.id) && !facts.some((f) => f.kind === "allergy" && (shared(f.text, l.text).length || (/^(none|no known)/i.test(f.text) && /\b(nkda|nka|no known|none)\b/i.test(l.text))))) tell(l, "looks like an allergy the app did not read. Check it: the handoff does not show it.");
+    else if (/(^|[.;:,]\s*|\b(?:and|call|page|hold|give)\b[^.;]*\s)if\b/i.test(l.text) && !/\b(home|discharge|asked? if|see if|know if|check if|unsure if)\b/i.test(l.text) && !has("plan", l.id)) tell(l, "looks like an if/then plan the app did not read. Add it if it still holds.");
+    else if (/\b(pending|awaiting|not back|in process|to follow)\b/i.test(l.text) && !/\b(nothing|none|no \w+)\b[^.;]*\bpending\b/i.test(l.text) && !has("pending", l.id) && !has("task", l.id) && !cited.includes(l.id) && !facts.some((f) => f.kind === "pending" && shared(f.text, l.text).length)) tell(l, "looks like a pending result the app did not read. Add it if it is not back.");
+  }
+  // A line with two times ("prednisone at 21:00 and 03:00") where only one was read.
+  for (const l of chart) {
+    if (l.heading || told.has(l.id) || excluded.has(l.id) || l.copiedFrom || (!l.note && !l.order)) continue;
+    const mine = facts.filter((f) => f.line === l.id || f.also.includes(l.id));
+    if (!mine.some((f) => f.state === "open" && f.due)) continue;
+    const left = timesIn(l.text).filter((x) => ((minutes(x) ?? 0) >= handoff || (minutes(x) ?? 0) < 420) && !mine.some((f) => f.due === x || timesIn(f.text).includes(x)));
+    if (left.length) tell(l, `also gives ${left.join(" and ")}, and the list does not. Add it if it still holds.`);
+  }
+  for (const l of chart) {
+    if (told.has(l.id)) continue;
     if (l.heading || used.has(l.id) || excluded.has(l.id) || l.copiedFrom || (!l.note && !l.order)) continue;
     if (/^(no|nothing)\b/i.test(l.text) || /\b(home|discharge)\b/i.test(l.text)) continue;
     // The order for a medicine a newer line already changed.
@@ -369,7 +449,7 @@ export function unreadFlags(flags: Flag[], facts: Fact[], chart: ChartLine[], ex
     const future = times.some((x) => x >= handoff);
     const past = times.length > 0 && !future && !/\btomorrow\b/i.test(l.text);
     if (future || (!past && /\b(tonight|overnight|tomorrow|recheck|follow[- ]?up|awaiting|needs? to|wants? a call|will (see|call|come)|to see)\b/i.test(l.text))) {
-      flags.push({ id: `W${flags.length + 1}`, kind: "unread", text: `"${l.text.replace(/[.\s]+$/, "")}" may need something tonight, and nothing in the handoff comes from it. Add it if it does.`, lines: [l.id] });
+      tell(l, "may need something tonight, and nothing in the handoff comes from it. Add it if it does.");
     }
   }
 }
@@ -413,10 +493,43 @@ export function mustCarry(facts: Fact[]): Fact[] {
       (f.kind === "task" ||
         f.kind === "pending" ||
         f.kind === "plan" ||
-        (f.kind === "medicine" && (f.action === "hold" || f.action === "stop")) ||
-        (f.kind === "diet" && (f.dueDay === "tomorrow" || f.action === "hold")) ||
+        (f.kind === "medicine" && (f.action === "hold" || f.action === "stop" || f.later)) ||
+        (f.kind === "diet" && (f.later || f.action === "hold")) ||
         (f.kind === "problem" && (f.main || f.trend === "new" || f.trend === "worse"))),
   );
+}
+
+const DONE = /\b(done|given|gave|drawn|taken|completed|resulted|finished|called|spoke|told|notified|informed|signed|seen|placed|started|switched|sent|removed|pulled|inserted|administered|infused|hung|transfused|passed|performed|received|cancelled|canceled|rechecked|repeated|updated|shows|showed)\b/i;
+const NOT_DONE = /\b(not|never|isn't|wasn't|hasn't|haven't|didn't)\b[^.;,]{0,20}\b(done|given|drawn|taken|completed|called|sent|started|seen|placed|performed|received|back|resulted)\b|\bnot yet\b|\bstill (needs?|waiting|pending|to)\b|\b(pending|awaiting|unable to|refused|missed|held off|to be (done|given|drawn)|needs? to be|will be|scheduled for)\b/i;
+
+/** A line says this task was done, or gives its result. Giving potassium does not check its level, and a level does not give the dose. */
+function reportsDone(f: Fact, l: ChartLine): boolean {
+  if (NOT_DONE.test(l.text)) return false;
+  const kind = taskKind(f.text);
+  const gave = /\b(given|gave|administered|infused|hung|transfused|received|started|taken|finished|completed?|done)\b/i.test(l.text);
+  if (kind === "give") {
+    const [want, got] = [dosesIn(f.text), dosesIn(l.text)];
+    return gave && (!want.length || !got.length || want.some((d) => got.includes(d)));
+  }
+  if (kind === "call") return /\b(called|spoke|told|notified|informed|updated|paged|aware|talked|reached|done)\b/i.test(l.text);
+  if (kind === "check" && dosesIn(l.text).length && gave && !/\b(level|recheck\w*|repeat\w*|result\w*)\b/i.test(l.text)) return false;
+  // A lab or imaging line with a value or a finding is the result itself.
+  return DONE.test(l.text) || (!l.note && !l.order) || numbersIn(l.text).length > 0 || /\b(negative|positive|normal|no acute|unremarkable|clear)\b/i.test(l.text);
+}
+
+/** The part of a line that belongs to one order: from its verb to the next order's verb. */
+function clauseOf(text: string, action: string, own: RegExp): string {
+  const m = text.match(own);
+  if (!m) return text;
+  const rest = text.slice(m.index! + m[0].length);
+  const NEXT: Record<string, RegExp> = {
+    hold: /\b(restart|resume|start|give|continue)\b/i,
+    stop: /\b(restart|resume|start|give|continue|switch)\b/i,
+    start: /\b(hold|stop|discontinue)\b/i,
+    continue: /\b(hold|stop|discontinue|start)\b/i,
+  };
+  const next = NEXT[action] ? rest.search(NEXT[action]) : -1;
+  return m[0] + (next > 0 ? rest.slice(0, next) : rest);
 }
 
 /** "CBC at 20:00" and "CBC tomorrow" are two tasks. */

@@ -5,6 +5,7 @@ Start the app first (npm run dev) with your Sully keys in .env.local, then:
     python3 scripts/eval.py                   # all 8 patients
     python3 scripts/eval.py --set fresh       # 4 more charts the rules were not tuned on (test-data/fresh/)
     python3 scripts/eval.py --only 01,04      # some of them (prefixes)
+    python3 scripts/eval.py --set hard        # 4 charts written around what an independent review broke (test-data/hard/)
     python3 scripts/eval.py --runs 2          # each patient twice (fresh each time)
     python3 scripts/eval.py --record-demo     # also save demo-results.json (the first passing run of each sample)
     python3 scripts/eval.py --keep            # leave the patients in the app (by default they are deleted)
@@ -48,7 +49,7 @@ ap.add_argument("--only", default="")
 ap.add_argument("--runs", type=int, default=1)
 ap.add_argument("--record-demo", action="store_true")
 ap.add_argument("--keep", action="store_true")
-ap.add_argument("--set", default="patients", choices=["patients", "fresh"])
+ap.add_argument("--set", default="patients", choices=["patients", "fresh", "hard"])
 args = ap.parse_args()
 SAMPLES = os.path.join(APP, "test-data", args.set)
 
@@ -140,7 +141,7 @@ def grade(h, exp):
     for p in exp["plans"]:
         if not any(has(f"{w['if']} {w['then']}", p["any"]) for w in real):
             fails.append(f"missing plan: {p['name']}")
-    if len(real) > len(exp["plans"]):
+    if len(real) != len(exp["plans"]):
         fails.append(f"{len(real)} plans, the chart has {len(exp['plans'])}")
     if exp["no_plan"] != any(w.get("by") == "app" for w in d["watch"]):
         fails.append("no-plan line " + ("missing" if exp["no_plan"] else "added by mistake"))
@@ -212,7 +213,7 @@ def main():
     for slug, ri, ok, level, plain, notes, secs, nt, nm, att in rows:
         lines.append(f"| {slug} | {ri} | {'Pass' if ok else 'Fail'} | {level} | {plain} | {att} | {nt} / {nm} | {secs:.1f} s | {notes} |")
     lines += ["", "The same team wrote these charts and their answer keys, so this is a smoke test, not validation.", ""]
-    open(os.path.join(OUT, "RESULTS.md" if args.set == "patients" else "RESULTS-FRESH.md"), "w").write("\n".join(lines))
+    open(os.path.join(OUT, "RESULTS.md" if args.set == "patients" else f"RESULTS-{args.set.upper()}.md"), "w").write("\n".join(lines))
     print(f"\n{passed} of {n} passed. ${total_t2j + total_m1:.3f}")
     sys.exit(0 if passed == n else 1)
 

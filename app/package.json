@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "eval": "python3 scripts/eval.py"
+    "eval": "python3 scripts/eval.py",
+    "test": "tsx tests/rules.ts"
   },
   "dependencies": {
     "lucide-react": "1.71.0",
@@ -23,6 +24,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

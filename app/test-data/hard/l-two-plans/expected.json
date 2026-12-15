@@ -1,0 +1,67 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "potassium chloride 20 mEq",
+      "any": [
+        "potassium chloride 20",
+        "20 meq"
+      ]
+    },
+    {
+      "name": "metabolic panel at 22:00",
+      "any": [
+        "metabolic panel",
+        "bmp"
+      ],
+      "due": "22:00"
+    },
+    {
+      "name": "labetalol 21:00",
+      "any": [
+        "labetalol"
+      ],
+      "due": "21:00"
+    },
+    {
+      "name": "labetalol 05:00",
+      "any": [
+        "labetalol"
+      ],
+      "due": "05:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "above 190",
+      "any": [
+        "190"
+      ]
+    },
+    {
+      "name": "below 120",
+      "any": [
+        "120"
+      ]
+    },
+    {
+      "name": "potassium below 3.5",
+      "any": [
+        "3.5"
+      ]
+    }
+  ],
+  "closed": [],
+  "must_not": [
+    "continue nicardipine",
+    "nicardipine drip at"
+  ],
+  "flags": [],
+  "also_ok": []
+}

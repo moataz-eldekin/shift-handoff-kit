@@ -1,0 +1,13 @@
+{
+  "title": "Pneumonia, getting worse",
+  "tests": "The last vital signs line gives only a blood pressure, not alert, oxygen written without \"on\", a CT not done yet",
+  "patient": {
+    "name": "Helen Kowalski",
+    "age": 81,
+    "sex": "female",
+    "room": "525",
+    "reason": "Pneumonia"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

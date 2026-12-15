@@ -6,29 +6,15 @@
           "line": "C18",
           "name": "heart failure with reduced ejection fraction (EF 30%)",
           "main": true,
-          "trend": "same",
+          "trend": "better",
           "quote": "78-year-old man with heart failure with reduced ejection fraction (EF 30%), admitted Dec 13"
         },
         {
           "line": "C18",
-          "name": "shortness of breath",
+          "name": "shortness of breath and leg swelling",
           "main": false,
           "trend": "better",
           "quote": "admitted Dec 13 with shortness of breath and leg swelling."
-        },
-        {
-          "line": "C18",
-          "name": "leg swelling",
-          "main": false,
-          "trend": "better",
-          "quote": "admitted Dec 13 with shortness of breath and leg swelling."
-        },
-        {
-          "line": "C15",
-          "name": "BNP 1,240 pg/mL (high)",
-          "main": false,
-          "trend": "same",
-          "quote": "BNP 1,240 pg/mL (high)"
         }
       ],
       "tasks": [
@@ -43,16 +29,6 @@
           "quote": "Basic metabolic panel at 22:00"
         },
         {
-          "line": "C38",
-          "what": "basic metabolic panel",
-          "due": "22:00",
-          "due_day": "today",
-          "owner": null,
-          "done": false,
-          "done_line": null,
-          "quote": "Basic metabolic panel at 22:00; if potassium is below 3.5, give potassium chloride 40 mEq by mouth."
-        },
-        {
           "line": "C31",
           "what": "furosemide 40 mg IV",
           "due": null,
@@ -61,6 +37,16 @@
           "done": true,
           "done_line": "C31",
           "quote": "Afternoon furosemide 40 mg IV given at 14:10."
+        },
+        {
+          "line": "C38",
+          "what": "basic metabolic panel",
+          "due": "22:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Basic metabolic panel at 22:00; if potassium is below 3.5"
         }
       ],
       "pending": [],
@@ -85,13 +71,20 @@
           "action": "continue",
           "detail": "IV",
           "quote": "Plan: continue IV furosemide, daily weight, recheck kidney function and potassium tonight."
+        },
+        {
+          "line": "C29",
+          "name": "furosemide",
+          "action": "continue",
+          "detail": "IV diuretics",
+          "quote": "He wants to continue all other treatment, including IV diuretics."
         }
       ],
       "diet": [],
       "allergies": [
         {
           "line": "C2",
-          "name": "sulfa drugs",
+          "name": "Sulfa drugs",
           "reaction": "rash",
           "quote": "Sulfa drugs (rash)"
         }
@@ -122,10 +115,10 @@
     }
   },
   "drafts": {
-    "85b17a5f1b02a3e7": {
+    "bdc79e4a199e6641": {
       "severity": {
         "level": "stable",
-        "reason": "No rule matched; early-warning score 3 at 16:00 with improving vitals and effective diuresis.",
+        "reason": "Early-warning score 3 at 16:00 with no rule matched; patient diuresing and oxygen weaning per C20 and C35.",
         "cites": [
           "C12",
           "C20",
@@ -134,7 +127,7 @@
       },
       "summary": [
         {
-          "text": "78-year-old man with heart failure with reduced ejection fraction (EF 30%), admitted Dec 13 with shortness of breath and leg swelling. Diuresing with IV furosemide, net negative 1.8 L since yesterday. Breathing easier, now on 2 L. Latest potassium 3.8 mmol/L at 06:00. Vitals at 16:00: BP 112/68, HR 88, RR 18, SpO2 94% on 2 L, T 98.2 F.",
+          "text": "78-year-old man with heart failure with reduced ejection fraction (EF 30%), admitted Dec 13 with shortness of breath and leg swelling. Diuresing with IV furosemide, net negative 1.8 L since yesterday, breathing easier on 2 L. Latest potassium 3.8 mmol/L at 06:00. Vitals at 16:00: BP 112/68, HR 88, RR 18, SpO2 94% on 2 L, T 98.2 F.",
           "facts": [
             "F1"
           ],
@@ -152,7 +145,7 @@
         {
           "text": "Check the basic metabolic panel at 22:00.",
           "facts": [
-            "F6"
+            "F5"
           ],
           "cites": [
             "C8",
@@ -162,20 +155,20 @@
       ],
       "watch": [
         {
-          "if": "urine output is less than 100 mL over 4 hours",
+          "if": "Urine output is less than 100 mL over 4 hours,",
           "then": "give one extra dose of furosemide 40 mg IV and call the night doctor.",
           "facts": [
-            "F8"
+            "F6"
           ],
           "cites": [
             "C37"
           ]
         },
         {
-          "if": "potassium is below 3.5",
+          "if": "Potassium is below 3.5,",
           "then": "give potassium chloride 40 mEq by mouth.",
           "facts": [
-            "F9"
+            "F7"
           ],
           "cites": [
             "C38"

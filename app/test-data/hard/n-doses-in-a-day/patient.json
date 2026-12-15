@@ -1,0 +1,13 @@
+{
+  "title": "Heart failure, potassium given once",
+  "tests": "A dose already given that looks like the recheck, a newer hold and a newer restart, two similar plans",
+  "patient": {
+    "name": "Victor Salazar",
+    "age": 63,
+    "sex": "male",
+    "room": "527",
+    "reason": "Heart failure"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

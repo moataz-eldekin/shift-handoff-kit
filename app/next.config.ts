@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  // Bundle the sample visits read at runtime.
+  // Bundle the sample patients read at runtime.
   outputFileTracingIncludes: {
     "/**/*": ["./test-data/**/*"],
   },

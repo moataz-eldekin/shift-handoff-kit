@@ -3,12 +3,16 @@
  * sign, so an edit cannot quietly drop an open task. Browser-safe.
  */
 import { mustCarry } from "./facts";
-import { medicinesIn, numbersIn, shared, timesIn } from "./terms";
+import { sentences } from "./parse";
+import { dosesIn, limitsIn, medicinesIn, numbersIn, shared, timesIn } from "./terms";
 import type { ActionItem, Fact, Handoff, HandoffContent } from "./types";
 
 /** Carries a fact: the item names it, and its words are really there. */
 function carries(text: string, factIds: string[], f: Fact): boolean {
   if (!factIds.includes(f.id)) return false;
+  // Naming a held medicine is not enough: "on apixaban" does not say to hold it, and a planned procedure does not say NPO.
+  if (f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && !sentences(text).some((p) => /\b(hold|held|holding|stop|stopped|avoid|skip|discontinued?|no|off)\b/i.test(p) && (!medicinesIn(f.text).length || medicinesIn(p).some((m) => medicinesIn(f.text).includes(m))))) return false;
+  if (f.kind === "diet" && f.action === "hold" && !/\b(npo|nothing (?:by mouth|to eat)|nil by mouth)\b/i.test(text)) return false;
   if (f.kind === "medicine") return medicinesIn(f.text).some((m) => medicinesIn(text).includes(m)) || shared(text, f.text).length > 0;
   return shared(text, f.text).length > 0;
 }
@@ -34,7 +38,12 @@ export function newInEdit(c: HandoffContent, h: Pick<Handoff, "chart" | "patient
   const known = [...h.chart.map((l) => `${l.time ?? ""} ${l.text}`), h.patient.age ?? "", h.read ? words(h.read.draft) : ""].join(" . ");
   const edited = words(c);
   const added = <T,>(find: (t: string) => T[]) => [...new Set(find(edited))].filter((x) => !find(known).includes(x)).map(String);
-  return [...new Set([...added(medicinesIn), ...added(numbersIn), ...added(timesIn)])];
+  const numbers = added(numbersIn);
+  const isNew = (x: string) => !numbers.some((n) => x.split(" ").includes(n));
+  // The same number with another unit ("40 g" for "40 mEq"), or the cut-off turned round ("above 3.5" for "below 3.5").
+  const doses = added(dosesIn).filter(isNew);
+  const limits = added(limitsIn).filter(isNew).map((x) => x.replace("low", "below").replace("high", "above"));
+  return [...new Set([...added(medicinesIn), ...numbers, ...doses, ...limits, ...added(timesIn)])];
 }
 
 /** By due time, then the ones with no time, then "tomorrow" with no time. */

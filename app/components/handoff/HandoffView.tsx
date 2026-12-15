@@ -82,7 +82,7 @@ export function HandoffView({ initialHandoff, userId, isProvider, formerProvider
         </p>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <h1 className="font-serif text-[40px] leading-[1.1] tracking-[-0.03em] md:text-[48px]">
-            {owner ? "Hand over" : h.signed && !h.accepted ? "Take over" : "Handoff for"} <span className="text-sky">{h.patient.name}</span>
+            {owner ? "Hand over" : isProvider && h.signed && !h.accepted ? "Take over" : "Handoff for"} <span className="text-sky">{h.patient.name}</span>
           </h1>
           {owner ? (
             <Button variant="secondary" size="sm" onClick={remove} disabled={busy || running}>
@@ -113,7 +113,7 @@ export function HandoffView({ initialHandoff, userId, isProvider, formerProvider
             <div className="flex flex-col gap-4 rounded-[16px] border border-ink bg-paper p-6 md:flex-row md:items-center md:justify-between">
               <div className="flex max-w-3xl flex-col gap-1">
                 <h2 className="text-[20px] font-medium">Write the handoff</h2>
-                <p className="text-[14px] text-graphite">Text to JSON reads every problem, task, pending result, if/then plan and code status in the chart. Plain code keeps the newest entry, drops what is done and scores the vital signs. M1 writes the handoff, and plain code checks that nothing open is missing and nothing is made up.</p>
+                <p className="text-[14px] text-graphite">Text to JSON reads every problem, task, pending result, if/then plan and code status in the chart. Plain code keeps the newest entry, drops what is done and scores the vital signs. M1 writes the handoff, and plain code checks that no open item is missing and no number, medicine or plan is made up.</p>
               </div>
               <div className="flex flex-col gap-1 md:items-end">
                 <Button onClick={write} disabled={busy}>
@@ -131,7 +131,7 @@ export function HandoffView({ initialHandoff, userId, isProvider, formerProvider
               <LoaderCircle aria-hidden className="h-5 w-5 animate-spin" strokeWidth={1.5} />
               <div className="flex flex-col">
                 <span className="font-medium">{h.run.progress ?? "Working"}...</span>
-                <span className="text-[14px] text-graphite">Usually 10 to 25 seconds.</span>
+                <span className="text-[14px] text-graphite">Usually 6 to 12 seconds.</span>
               </div>
             </div>
           ) : null}
@@ -265,6 +265,7 @@ function SeverityCard({ read, onLight }: { read: Read; onLight: (ids: string[]) 
               <div key={p.name} className="flex justify-between gap-2 border-b border-fog py-1">
                 <dt className="text-graphite">
                   {p.name} {p.value}
+                  {p.time ? ` (${p.time})` : ""}
                 </dt>
                 <dd className={p.points ? "font-medium" : "text-graphite"}>{p.points}</dd>
               </div>

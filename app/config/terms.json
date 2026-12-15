@@ -71,5 +71,31 @@
     ["diabetes", "diabetic"],
     ["dementia"],
     ["withdrawal"]
-  ]
+  ],
+  "_care": "Care a handoff may name only when the lines behind it do. One row is one kind of care. The draft fails when it says one of a row and no line behind it says any of that row.",
+  "care": [
+    ["icu", "intensive care", "transfer", "step-down"],
+    ["central line", "arterial line", "picc"],
+    ["intubate", "intubation", "ventilator"],
+    ["bipap", "cpap", "noninvasive ventilation"],
+    ["rapid response", "code blue"],
+    ["dialysis"],
+    ["transfuse", "transfusion", "red blood cells", "red cells", "prbc", "unit of blood", "units of blood"],
+    ["restraints", "sitter", "one-to-one"],
+    ["bolus", "lactated ringer's", "lr", "normal saline", "fluids", "iv fluid"],
+    ["foley", "urinary catheter"],
+    ["ct", "cat scan"],
+    ["mri"],
+    ["x-ray", "xray", "radiograph"],
+    ["ultrasound", "doppler"],
+    ["echocardiogram", "echo"],
+    ["ecg", "ekg", "electrocardiogram"],
+    ["blood gas", "abg", "gas"],
+    ["culture", "cultures", "grow", "growth"],
+    ["lumbar puncture"],
+    ["cardioversion", "defibrillation", "pacing"],
+    ["surgery", "surgical", "operation", "operating room", "repair", "cholecystectomy", "gallbladder", "fixation"]
+  ],
+  "_symptoms": "Symptoms a summary may say are still there only when a later line says so.",
+  "symptoms": ["pain", "vomiting", "nausea", "fever", "cough", "confusion", "shortness of breath", "diarrhea", "bleeding", "dizziness", "headache", "chills", "weakness", "swelling", "rash", "chest pain"]
 }

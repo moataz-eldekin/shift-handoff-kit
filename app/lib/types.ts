@@ -133,6 +133,8 @@ export type Fact = {
   action?: "hold" | "stop" | "start" | "continue" | "change";
   /** A stop for later ("at 23:00", "after tonight's dose"): the medicine runs until then. */
   until?: boolean;
+  /** Starts later than it was written: "NPO after midnight", "restart apixaban tomorrow". It never replaces what holds until then. */
+  later?: boolean;
   code?: CodeStatus;
 };
 
@@ -172,8 +174,10 @@ export type Vitals = {
   mental?: string;
 };
 
-export type ScorePart = { name: string; value: string; points: number };
-export type Score = { total: number; parts: ScorePart[]; missing: string[]; line: string; time: string; scale2: boolean };
+/** `time` is set when this value is older than the score: the last vital signs line did not give it. */
+export type ScorePart = { name: string; value: string; points: number; time?: string };
+/** `lines`: every vital signs line a value came from. */
+export type Score = { total: number; parts: ScorePart[]; missing: string[]; line: string; lines: string[]; time: string; scale2: boolean };
 
 export type SeverityReason = { level: Severity; rule: string; text: string; lines: string[]; source: "rule" | "m1" };
 export type SeverityResult = {
@@ -247,6 +251,8 @@ export type Signed = HandoffContent & {
   /** Open items the clinician left out, after being told. */
   leftOut: string[];
   flagsChecked: string[];
+  /** Checks M1's draft still failed when it was signed. The clinician taking over sees them. */
+  failed?: string[];
   note: string;
   by: string;
   byId: string;
