@@ -1,0 +1,250 @@
+{
+  "read": {
+    "54b237831fc5752e": {
+      "problems": [
+        {
+          "line": "C19",
+          "name": "black stools for 2 days while taking daily aspirin and ibuprofen",
+          "main": false,
+          "trend": "same",
+          "quote": "59-year-old woman with black stools for 2 days while taking daily aspirin and ibuprofen"
+        },
+        {
+          "line": "C20",
+          "name": "Upper GI bleed",
+          "main": true,
+          "trend": "same",
+          "quote": "Upper GI bleed"
+        },
+        {
+          "line": "C25",
+          "name": "1 cm gastric ulcer with a clean base",
+          "main": false,
+          "trend": "new",
+          "quote": "One 1 cm gastric ulcer with a clean base, no active bleeding, no treatment needed"
+        },
+        {
+          "line": "C29",
+          "name": "Upper GI bleed",
+          "main": true,
+          "trend": "same",
+          "quote": "Upper GI bleed"
+        },
+        {
+          "line": "C31",
+          "name": "no more black stools since noon",
+          "main": false,
+          "trend": "better",
+          "quote": "No more black stools since noon and she ate lunch"
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C9",
+          "what": "complete blood count",
+          "due": "21:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Complete blood count at 21:00"
+        },
+        {
+          "line": "C22",
+          "what": "endoscopy",
+          "due": "09:00",
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C24",
+          "quote": "endoscopy at 09:00, pantoprazole IV, hold aspirin"
+        },
+        {
+          "line": "C24",
+          "what": "upper endoscopy",
+          "due": null,
+          "due_day": "not_given",
+          "owner": null,
+          "done": true,
+          "done_line": "C24",
+          "quote": "Upper endoscopy done at 10:15"
+        },
+        {
+          "line": "C26",
+          "what": "biopsies for H. pylori",
+          "due": null,
+          "due_day": "not_given",
+          "owner": null,
+          "done": true,
+          "done_line": "C26",
+          "quote": "Biopsies taken for H. pylori; results pending"
+        },
+        {
+          "line": "C32",
+          "what": "complete blood count",
+          "due": "21:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Complete blood count at 21:00"
+        }
+      ],
+      "pending": [
+        {
+          "line": "C26",
+          "what": "H. pylori biopsies",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Biopsies taken for H. pylori; results pending"
+        }
+      ],
+      "plans": [
+        {
+          "line": "C33",
+          "if": "hemoglobin is below 7",
+          "then": "transfuse 1 unit of red blood cells and call gastroenterology",
+          "quote": "If hemoglobin is below 7, transfuse 1 unit of red blood cells and call gastroenterology"
+        }
+      ],
+      "medicines": [
+        {
+          "line": "C7",
+          "name": "aspirin",
+          "action": "hold",
+          "detail": null,
+          "quote": "Hold aspirin"
+        },
+        {
+          "line": "C22",
+          "name": "aspirin",
+          "action": "hold",
+          "detail": null,
+          "quote": "endoscopy at 09:00, pantoprazole IV, hold aspirin"
+        }
+      ],
+      "diet": [
+        {
+          "line": "C5",
+          "what": "NPO for upper endoscopy",
+          "npo": true,
+          "later": false,
+          "quote": "NPO for upper endoscopy"
+        },
+        {
+          "line": "C8",
+          "what": "clear liquids, advance to regular as tolerated",
+          "npo": false,
+          "later": false,
+          "quote": "clear liquids, advance to regular as tolerated"
+        },
+        {
+          "line": "C21",
+          "what": "NPO for upper endoscopy",
+          "npo": true,
+          "later": false,
+          "quote": "NPO for upper endoscopy this morning"
+        },
+        {
+          "line": "C27",
+          "what": "she may eat today",
+          "npo": false,
+          "later": false,
+          "quote": "She may eat today"
+        },
+        {
+          "line": "C30",
+          "what": "NPO for upper endoscopy",
+          "npo": true,
+          "later": false,
+          "quote": "NPO for upper endoscopy this morning"
+        }
+      ],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "penicillin",
+          "reaction": "swelling",
+          "quote": "Penicillin (swelling)"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "106048a69107bde9": {
+      "severity": {
+        "level": "stable",
+        "reason": "Early-warning score 2 at 16:30; no rule matched for escalation.",
+        "cites": [
+          "C13"
+        ]
+      },
+      "summary": [
+        {
+          "text": "59-year-old woman admitted with upper GI bleed from a 1 cm gastric ulcer with a clean base found on endoscopy. Hemoglobin 7.9 g/dL at 13:00. No more black stools since noon and she ate lunch. Latest vitals at 16:30: BP 108/64, HR 92, RR 16, SpO2 98% on room air, T 98.4 F.",
+          "facts": [
+            "F2",
+            "F3"
+          ],
+          "cites": [
+            "C20",
+            "C25",
+            "C16",
+            "C31",
+            "C13"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Check complete blood count at 21:00.",
+          "facts": [
+            "F10"
+          ],
+          "cites": [
+            "C32",
+            "C9"
+          ]
+        },
+        {
+          "text": "Follow up H. pylori biopsies.",
+          "facts": [
+            "F11"
+          ],
+          "cites": [
+            "C26"
+          ]
+        },
+        {
+          "text": "Hold aspirin.",
+          "facts": [
+            "F14"
+          ],
+          "cites": [
+            "C22"
+          ]
+        }
+      ],
+      "watch": [
+        {
+          "if": "hemoglobin is below 7,",
+          "then": "transfuse 1 unit of red blood cells and call gastroenterology.",
+          "facts": [
+            "F12"
+          ],
+          "cites": [
+            "C33"
+          ]
+        }
+      ]
+    }
+  }
+}

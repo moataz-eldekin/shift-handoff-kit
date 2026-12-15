@@ -1,0 +1,13 @@
+{
+  "title": "Stroke with blood pressure limits",
+  "tests": "Aspirin held until a scan, two timed plans",
+  "patient": {
+    "name": "Helen Brandt",
+    "age": 73,
+    "sex": "female",
+    "room": "510",
+    "reason": "Acute stroke"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

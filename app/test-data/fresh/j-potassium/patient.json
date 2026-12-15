@@ -1,0 +1,13 @@
+{
+  "title": "High potassium in kidney disease",
+  "tests": "An old lab copied forward, two medicines stopped, a glucose check",
+  "patient": {
+    "name": "Samuel Reyes",
+    "age": 66,
+    "sex": "male",
+    "room": "513",
+    "reason": "High potassium"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

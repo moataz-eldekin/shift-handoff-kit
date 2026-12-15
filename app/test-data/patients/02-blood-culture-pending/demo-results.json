@@ -1,0 +1,188 @@
+{
+  "read": {
+    "e7fe399c8261ae5c": {
+      "problems": [
+        {
+          "line": "C21",
+          "name": "pyelonephritis with sepsis",
+          "main": true,
+          "trend": "same",
+          "quote": "Diagnosis: pyelonephritis with sepsis."
+        },
+        {
+          "line": "C20",
+          "name": "3 days of fever, right flank pain and vomiting",
+          "main": false,
+          "trend": "same",
+          "quote": "34-year-old woman with 3 days of fever, right flank pain and vomiting."
+        },
+        {
+          "line": "C26",
+          "name": "Fever up to 102.6 and heart rate 118 despite 2 liters of fluid",
+          "main": false,
+          "trend": "worse",
+          "quote": "Fever up to 102.6 and heart rate 118 despite 2 liters of fluid."
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C7",
+          "what": "repeat lactate",
+          "due": "20:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Repeat lactate at 20:00"
+        },
+        {
+          "line": "C23",
+          "what": "ceftriaxone 2 g IV",
+          "due": null,
+          "due_day": "not_given",
+          "owner": null,
+          "done": true,
+          "done_line": "C23",
+          "quote": "First dose of ceftriaxone 2 g IV given at 15:05."
+        },
+        {
+          "line": "C28",
+          "what": "repeat lactate",
+          "due": "20:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Repeat lactate at 20:00."
+        }
+      ],
+      "pending": [
+        {
+          "line": "C16",
+          "what": "urine culture",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Urine culture: pending"
+        },
+        {
+          "line": "C17",
+          "what": "blood cultures x2",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Blood cultures x2: pending"
+        },
+        {
+          "line": "C22",
+          "what": "blood cultures x2 and urine culture",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Blood cultures x2 and urine culture sent before antibiotics."
+        }
+      ],
+      "plans": [
+        {
+          "line": "C29",
+          "if": "systolic blood pressure is below 90 or lactate is above 4",
+          "then": "give 500 mL lactated Ringer's and call rapid response",
+          "quote": "If systolic blood pressure is below 90 or lactate is above 4, give 500 mL lactated Ringer's and call rapid response."
+        },
+        {
+          "line": "C30",
+          "if": "blood cultures grow gram-negative rods",
+          "then": "call infectious disease to review the antibiotic",
+          "quote": "If blood cultures grow gram-negative rods, call infectious disease to review the antibiotic."
+        }
+      ],
+      "medicines": [],
+      "diet": [],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "none known",
+          "reaction": null,
+          "quote": "No known drug allergies"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "16d63ce88a8aacc1": {
+      "severity": {
+        "level": "unstable",
+        "reason": "Early-warning score 9 at 17:30 with rising fever, tachycardia, and falling blood pressure despite fluids (C11, C26)",
+        "cites": [
+          "C11",
+          "C26"
+        ]
+      },
+      "summary": [
+        {
+          "text": "34-year-old woman admitted with pyelonephritis with sepsis, on ceftriaxone and IV fluids. Fever up to 102.6 F and HR 118 despite 2 liters of fluid. Latest vitals at 17:30: BP 98/58, HR 118, RR 22, SpO2 95% on room air, T 102.6 F, alert. Lactate 2.6 at 14:35.",
+          "facts": [
+            "F1",
+            "F3"
+          ],
+          "cites": [
+            "C21",
+            "C26",
+            "C11",
+            "C14"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Check the repeat lactate drawn at 20:00",
+          "facts": [
+            "F6"
+          ],
+          "cites": [
+            "C7",
+            "C28"
+          ]
+        },
+        {
+          "text": "Follow up blood cultures x2 and urine culture",
+          "facts": [
+            "F9"
+          ],
+          "cites": [
+            "C22",
+            "C17",
+            "C16"
+          ]
+        }
+      ],
+      "watch": [
+        {
+          "if": "Systolic blood pressure is below 90 or lactate is above 4",
+          "then": "Give 500 mL lactated Ringer's and call rapid response",
+          "facts": [
+            "F10"
+          ],
+          "cites": [
+            "C29"
+          ]
+        },
+        {
+          "if": "Blood cultures grow gram-negative rods",
+          "then": "Call infectious disease to review the antibiotic",
+          "facts": [
+            "F11"
+          ],
+          "cites": [
+            "C30"
+          ]
+        }
+      ]
+    }
+  }
+}

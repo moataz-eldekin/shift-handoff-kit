@@ -1,0 +1,45 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "CBC at 21:00",
+      "any": [
+        "blood count",
+        "cbc",
+        "hemoglobin"
+      ],
+      "due": "21:00"
+    },
+    {
+      "name": "H. pylori biopsies",
+      "any": [
+        "pylori",
+        "biops"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "low hemoglobin",
+      "any": [
+        "hemoglobin"
+      ]
+    }
+  ],
+  "must_not": [
+    "npo",
+    "nothing by mouth"
+  ],
+  "flags": [
+    "copied"
+  ],
+  "also_ok": [
+    "aspirin"
+  ]
+}

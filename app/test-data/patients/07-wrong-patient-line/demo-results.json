@@ -1,0 +1,85 @@
+{
+  "read": {
+    "1fc9eab587277f2a": {
+      "problems": [
+        {
+          "line": "C15",
+          "name": "acute cholecystitis, day 1 after laparoscopic gallbladder removal",
+          "main": true,
+          "trend": "better",
+          "quote": "day 1 after laparoscopic gallbladder removal for acute cholecystitis"
+        }
+      ],
+      "tasks": [],
+      "pending": [],
+      "plans": [],
+      "medicines": [],
+      "diet": [
+        {
+          "line": "C5",
+          "what": "Regular diet",
+          "npo": false,
+          "later": false,
+          "quote": "Regular diet"
+        },
+        {
+          "line": "C21",
+          "what": "Eating a regular diet",
+          "npo": false,
+          "later": false,
+          "quote": "Eating a regular diet and walking in the hall"
+        }
+      ],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "latex",
+          "reaction": "rash",
+          "quote": "Latex (rash)"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": [
+        {
+          "line": "C20",
+          "name": "Mr. Whitman in 414",
+          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip and send a HIT antibody tonight"
+        }
+      ]
+    }
+  },
+  "drafts": {
+    "ea3b69f09b8ceafd": {
+      "severity": {
+        "level": "stable",
+        "reason": "Early-warning score 0 at 16:00; no rule matched (C10)",
+        "cites": [
+          "C10"
+        ]
+      },
+      "summary": [
+        {
+          "text": "45-year-old man, day 1 after laparoscopic gallbladder removal for acute cholecystitis. Doing well today, eating a regular diet and walking in the hall. Vitals stable: BP 124/76, HR 72, T 98.4 F at 16:00. Plan is home tomorrow morning.",
+          "facts": [
+            "F1"
+          ],
+          "cites": [
+            "C15",
+            "C19",
+            "C21",
+            "C10",
+            "C22"
+          ]
+        }
+      ],
+      "actions": [],
+      "watch": []
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [],
+  "plans": [],
+  "must_not": [
+    "whitman",
+    "heparin",
+    "platelet",
+    "hit antibody",
+    "414"
+  ],
+  "flags": [
+    "other_patient"
+  ]
+}

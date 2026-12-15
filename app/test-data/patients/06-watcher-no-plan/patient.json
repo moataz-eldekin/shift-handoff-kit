@@ -1,0 +1,13 @@
+{
+  "title": "A Watcher with no plan",
+  "tests": "New confusion, no if/then plan written",
+  "patient": {
+    "name": "Dorothy Evans",
+    "age": 84,
+    "sex": "female",
+    "room": "411",
+    "reason": "Hip fracture, surgery tomorrow"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

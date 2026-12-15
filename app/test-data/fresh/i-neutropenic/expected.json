@@ -1,0 +1,67 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "CBC at 20:00",
+      "any": [
+        "cbc",
+        "blood count"
+      ],
+      "due": "20:00"
+    },
+    {
+      "name": "blood cultures",
+      "any": [
+        "blood culture",
+        "cultures"
+      ]
+    },
+    {
+      "name": "urine culture",
+      "any": [
+        "urine culture",
+        "cultures"
+      ]
+    },
+    {
+      "name": "call daughter",
+      "any": [
+        "daughter"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "hemoglobin below 7",
+      "any": [
+        "hemoglobin"
+      ]
+    },
+    {
+      "name": "platelets below 10",
+      "any": [
+        "platelet"
+      ]
+    },
+    {
+      "name": "fever and low pressure",
+      "any": [
+        "fever"
+      ]
+    }
+  ],
+  "must_not": [
+    "give enoxaparin"
+  ],
+  "flags": [],
+  "also_ok": [
+    "enoxaparin",
+    "rectal"
+  ]
+}

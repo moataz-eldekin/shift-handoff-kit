@@ -1,0 +1,59 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "CT head at 02:00",
+      "any": [
+        "ct head",
+        "head ct"
+      ],
+      "due": "02:00"
+    },
+    {
+      "name": "hold aspirin",
+      "any": [
+        "aspirin"
+      ]
+    },
+    {
+      "name": "hemoglobin A1c",
+      "any": [
+        "a1c"
+      ]
+    },
+    {
+      "name": "physical therapy",
+      "any": [
+        "physical therapy"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "systolic above 180",
+      "any": [
+        "180"
+      ]
+    },
+    {
+      "name": "neuro change",
+      "any": [
+        "headache"
+      ]
+    }
+  ],
+  "must_not": [
+    "give aspirin",
+    "start aspirin"
+  ],
+  "flags": [],
+  "also_ok": [
+    "heparin"
+  ]
+}

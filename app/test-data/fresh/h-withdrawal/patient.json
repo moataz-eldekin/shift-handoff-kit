@@ -1,0 +1,13 @@
+{
+  "title": "Alcohol withdrawal, no code status",
+  "tests": "No code status in the chart, a sitter, replaced potassium",
+  "patient": {
+    "name": "Kevin Doyle",
+    "age": 49,
+    "sex": "male",
+    "room": "511",
+    "reason": "Alcohol withdrawal"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

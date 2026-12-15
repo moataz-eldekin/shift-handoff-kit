@@ -1,0 +1,207 @@
+{
+  "read": {
+    "b59a233707fd019f": {
+      "problems": [
+        {
+          "line": "C20",
+          "name": "severe COPD with a flare",
+          "main": true,
+          "trend": "better",
+          "quote": "severe COPD, admitted last night with a flare"
+        },
+        {
+          "line": "C21",
+          "name": "retains carbon dioxide",
+          "main": false,
+          "trend": "same",
+          "quote": "Retains carbon dioxide, so keep SpO2 88 to 92%"
+        },
+        {
+          "line": "C30",
+          "name": "hyperinflation",
+          "main": false,
+          "trend": "same",
+          "quote": "Chest X-ray shows hyperinflation, no pneumonia"
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C9",
+          "what": "arterial blood gas",
+          "due": "14:00",
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C24",
+          "quote": "Arterial blood gas at 14:00"
+        },
+        {
+          "line": "C22",
+          "what": "repeat arterial blood gas",
+          "due": "14:00",
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C24",
+          "quote": "repeat arterial blood gas at 14:00"
+        },
+        {
+          "line": "C22",
+          "what": "pharmacy to switch azithromycin to doxycycline",
+          "due": null,
+          "due_day": "not_given",
+          "owner": "pharmacy",
+          "done": true,
+          "done_line": "C26",
+          "quote": "pharmacy to switch azithromycin to doxycycline because of hives"
+        },
+        {
+          "line": "C22",
+          "what": "chest X-ray",
+          "due": null,
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C25",
+          "quote": "chest X-ray today"
+        },
+        {
+          "line": "C22",
+          "what": "call his daughter with an update",
+          "due": null,
+          "due_day": "not_given",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "call his daughter with an update"
+        },
+        {
+          "line": "C32",
+          "what": "call his daughter",
+          "due": "21:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "please call her tonight before 21:00"
+        }
+      ],
+      "pending": [
+        {
+          "line": "C16",
+          "what": "arterial blood gas",
+          "resulted": true,
+          "result_line": "C16",
+          "quote": "Arterial blood gas: pH 7.33, pCO2 58, pO2 60"
+        },
+        {
+          "line": "C17",
+          "what": "arterial blood gas",
+          "resulted": true,
+          "result_line": "C17",
+          "quote": "Arterial blood gas: pH 7.37, pCO2 50, pO2 63"
+        }
+      ],
+      "plans": [
+        {
+          "line": "C31",
+          "if": "he gets drowsy or his breathing rate goes above 28",
+          "then": "get an arterial blood gas and call respiratory therapy to start BiPAP",
+          "quote": "If he gets drowsy or his breathing rate goes above 28, get an arterial blood gas and call respiratory therapy to start BiPAP"
+        }
+      ],
+      "medicines": [
+        {
+          "line": "C8",
+          "name": "doxycycline",
+          "action": "start",
+          "detail": "100 mg by mouth twice daily",
+          "quote": "Doxycycline 100 mg by mouth twice daily"
+        },
+        {
+          "line": "C22",
+          "name": "azithromycin",
+          "action": "change",
+          "detail": "switch to doxycycline because of hives",
+          "quote": "pharmacy to switch azithromycin to doxycycline because of hives"
+        },
+        {
+          "line": "C22",
+          "name": "doxycycline",
+          "action": "start",
+          "detail": "switch from azithromycin because of hives",
+          "quote": "pharmacy to switch azithromycin to doxycycline because of hives"
+        }
+      ],
+      "diet": [],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "azithromycin",
+          "reaction": "hives",
+          "quote": "Azithromycin (hives)"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "61f89d3a965dac94": {
+      "severity": {
+        "level": "stable",
+        "reason": "Early-warning score 3 at 17:00 with improving vitals and ABG per C13, C17, C28.",
+        "cites": [
+          "C13",
+          "C17",
+          "C28"
+        ]
+      },
+      "summary": [
+        {
+          "text": "66-year-old man with severe COPD admitted with a flare. He looks better today; ABG improved to pH 7.37, pCO2 50 at 14:20. Latest vitals at 17:00: BP 138/80, HR 96, RR 20, SpO2 90% on 2 L, alert.",
+          "facts": [
+            "F1"
+          ],
+          "cites": [
+            "C20",
+            "C28",
+            "C29",
+            "C17",
+            "C13"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Call his daughter with an update tonight before 21:00.",
+          "facts": [
+            "F9"
+          ],
+          "cites": [
+            "C32",
+            "C22"
+          ]
+        }
+      ],
+      "watch": [
+        {
+          "if": "He gets drowsy or his breathing rate goes above 28",
+          "then": "Get an arterial blood gas and call respiratory therapy to start BiPAP.",
+          "facts": [
+            "F12"
+          ],
+          "cites": [
+            "C31"
+          ]
+        }
+      ]
+    }
+  }
+}

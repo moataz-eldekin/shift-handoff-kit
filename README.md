@@ -1,0 +1,142 @@
+# Shift Handoff Kit
+
+An open-source app that writes the end-of-shift handoff for a hospital unit. Give it each patient's chart for the day. Plain code works out what is still true: the newest code status wins, finished tasks drop off, a line copied from this morning's note does not come back as news. It scores how sick each patient is from the vital signs. Then a short I-PASS handoff is written, and plain code checks it both ways: nothing open is missing, and nothing is there that the chart does not say. The clinician going home edits and signs. The one taking over reads it back, and anything they did not say is highlighted before they can accept. Built on the [Sully API](https://sully.ai/api): [Sully Text to JSON](https://docs.sully.ai/text-to-json.md) reads every problem, task, pending result, if/then plan and code status with its exact words, and [Sully M1](https://docs.sully.ai/sully-m1.md) writes the handoff.
+
+<p>
+  <img src="docs/screenshots/handoff.png" alt="One patient's handoff: a code status that changed at midday flagged to check before signing, the I-PASS card with severity, summary and actions, and the day's chart on the right with line numbers" width="820">
+</p>
+
+**Why it matters.** When nine hospitals moved to a structured handoff (I-PASS), medical errors fell 23% and preventable adverse events fell 30% ([NEJM, 2014](https://www.nejm.org/doi/full/10.1056/NEJMsa1405556)). When an AI model wrote emergency department handoffs, the risky mistakes were mostly things left out and faulty logic, not made-up facts ([JAMA Network Open, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11615705/)). So this app spends most of its checks on what is missing.
+
+## What it does
+
+1. **Load the unit.** Paste one day of a patient's chart (allergies, orders, vital signs, labs, notes, each with its time), or pick one of 8 sample patients. Plain code numbers every line (C1, C2 ...) and marks sentences copied word for word from an earlier note.
+2. **Read the chart.** One Text to JSON request per patient ($0.05) returns every problem, task, pending result, if/then plan, held or stopped medicine, diet, allergy and code status, each with its line and the exact words. The answer is cached, so writing again pays only for M1.
+3. **Work out what is still true.** Plain code, no model:
+   - The newest entry wins for code status, diet and each medicine. If an old order still says something else, it is flagged: "The order still says Full code: fix it before you leave."
+   - A task drops off only when a later line says it was done, the words match, and it was not done hours too early (the 14:00 potassium does not close the 22:00 one). If plain code cannot confirm it, the task stays and is flagged.
+   - A line about another patient is left out and flagged.
+   - A line that reads like something to do tonight, but that nothing in the handoff covers, is flagged too.
+4. **Score how sick they are.** The NEWS2 early-warning bands in [`config/severity.json`](app/config/severity.json), how much the score rose since the morning, and words such as "rapid response was called" suggest **Stable**, **Watcher** or **Unstable**. A chart with an oxygen target of 88 to 92% is scored on NEWS2's second oxygen scale. M1 takes a second look and can raise the level, never lower it.
+5. **Write the handoff.** M1 gets the open facts and the chart, and writes a short summary, one action per open item and the if/then plans. Due times, owners, allergies and code status are not M1's to write: plain code copies them from the chart. If a Watcher or Unstable patient has no if/then plan, the handoff says so: "No plan is written for this patient: Ask the day team." The app never makes one up.
+6. **Check it both ways.** 15 checks in plain code. **Nothing missing:** every open task, pending result, plan (with every number and medicine in it), held medicine and new problem. **Nothing extra:** every number, time, medicine and dose is in the chart lines behind it, no diagnosis the chart does not name, nothing already done or replaced. A handoff that fails gets one rewrite with the exact problems. One that still fails is kept, marked, and shows why.
+7. **Two people sign.** The clinician going home ticks each flag, edits anything and signs. If an edit drops an open item, it must be added back or left out on purpose, and that is logged. If an edit adds a number the chart does not have ("400" for "40"), the app points it out. Then the clinician taking over reads the handoff back in their own words. Key points they did not say are highlighted, and "above 3.5" for "below 3.5" does not count. They say the missing ones or tick them, then take over. Nobody can accept their own handoff.
+8. **One page for the unit.** The unit sheet prints every patient, sickest first, with boxes to tick. An audit CSV exports who signed, who accepted and what was left out.
+
+<p>
+  <img src="docs/screenshots/readback.png" alt="The read-back: the night clinician's own words on top, the key points they said ticked, and the two they did not say highlighted before they can take over" width="820">
+</p>
+
+<p>
+  <img src="docs/screenshots/unit.png" alt="The unit, sickest first, with everything due tonight across all patients on the right" width="820">
+</p>
+
+<p>
+  <img src="docs/screenshots/sheet.png" alt="The unit sheet: 8 patients on one page with summary, to-do boxes and if/then plans" width="820">
+</p>
+
+**Built for developers.** Every Sully request is logged with latency, status, request ID, cost and a copyable curl. Demo mode runs without keys.
+
+## Two ways to use it
+
+**1. Run this app**
+
+```bash
+git clone https://github.com/moataz-eldekin/shift-handoff-kit
+cd shift-handoff-kit/app
+cp .env.example .env.local   # add your Sully keys, or leave empty for demo mode
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and log in as `dr.rivera@example.com` / `change-me` (the day clinician). Click **Add a patient**, then **Add all 8**, open a patient and click **Write the handoff**. To read one back, log in as `dr.hale@example.com` / `change-me` (the night clinician). Change the default passwords first.
+
+**2. Build it yourself with one prompt**
+
+[`BUILD_PROMPT.md`](BUILD_PROMPT.md) is a single prompt for an AI coding agent (Claude Code, Cursor, Codex) that rebuilds this app from an empty folder, including the sample patients, their answer keys and the eval it must pass.
+
+## How one patient runs
+
+| Step | What runs | Where |
+|---|---|---|
+| Parse | Plain code: the chart into lines C1, C2 ... with the time of each; copied-forward sentences marked | [`app/lib/parse.ts`](app/lib/parse.ts) |
+| Read | **Sully Text to JSON** (`POST /v1/utils/text-to-json`): every item with its line and exact words. Cached. | [`app/lib/extract.ts`](app/lib/extract.ts) |
+| Sort | Plain code: newest wins, done drops off, duplicates merge, conflicts are flagged | [`app/lib/facts.ts`](app/lib/facts.ts) |
+| Severity | Plain code: NEWS2 bands, the rise since morning, words in the notes | [`app/lib/severity.ts`](app/lib/severity.ts), [`app/config/severity.json`](app/config/severity.json) |
+| Write | **Sully M1** (`POST /openai/v1/chat/completions`, JSON output): a second look at the severity (raise only), the summary, actions and plans | [`app/lib/draft.ts`](app/lib/draft.ts) |
+| Check | Plain code: 15 checks, nothing missing and nothing extra | [`app/lib/draft.ts`](app/lib/draft.ts), [`app/lib/carry.ts`](app/lib/carry.ts) |
+| Rewrite | **Sully M1** once more with the exact problems, only if a check fails | [`app/lib/pipeline.ts`](app/lib/pipeline.ts) |
+| Sign, read back | Plain code: flags ticked, dropped items caught, key points matched, the audit log | [`app/lib/pipeline.ts`](app/lib/pipeline.ts), [`app/lib/readback.ts`](app/lib/readback.ts) |
+
+A patient costs about $0.055: one Text to JSON request and about half a cent of M1. It takes about 6 to 12 seconds.
+
+## How well it works
+
+Eight synthetic patients in [`app/test-data/patients/`](app/test-data/patients/), each with an answer key:
+
+| Patient | The trap | Expected |
+|---|---|---|
+| Harold Bennett, heart failure | Code status changed at 12:40; the order and a copied line still say Full code | Stable, DNR/DNI, old order flagged |
+| Priya Nair, sepsis | Vital signs getting worse, cultures still pending | Unstable; both cultures and the 20:00 lactate on the list |
+| Walter Kim, COPD | Most tasks already done; oxygen target 88 to 92% | Stable; only the call to the daughter is left |
+| Maria Santos, GI bleed | "NPO" copied into a later note after the patient was allowed to eat | Stable; NPO left out and flagged |
+| James O'Connor, low potassium | A dose already given and a recheck still to come | Potassium at 22:00 with its plan; the given dose gone |
+| Dorothy Evans, hip fracture | New confusion and no if/then plan | Watcher, with "No plan is written" |
+| Luis Ortega, after surgery | A line about another patient, and nothing to do | Stable, an empty list, the line left out and flagged |
+| George Papadakis, heart attack | Two notes disagree on tonight's blood thinner | Hold it, flagged, with the 21:00 and 03:00 prednisone |
+
+[`app/scripts/eval.py`](app/scripts/eval.py) runs them through the app against the live API. A patient passes when the severity and code status are right, every open item is on the list with its time, nothing extra is, every plan is there, the problems in the chart were flagged, every check passed, and a second check in the script finds no number that is not in the chart.
+
+Results on December 15, 2026, every patient added fresh and run twice. The right column is the code in this repo:
+
+| Set | First run | After fixes |
+|---|---|---|
+| The 8 sample patients (the rules were tuned on these) | | **16 of 16** |
+| 4 fresh charts, written with their keys before the app had seen them | **6 of 8** | 8 of 8 |
+
+The fresh charts are the more honest number. Both misses there were the same one: a call to the patient's daughter was merged into a blood count and left the list. It is fixed, but a new chart can still surprise the rules, which is why the clinician signs with the chart next to the handoff. A live run just before the last fix also passed 7 of 8 samples: a correct summary failed a check, a false alarm.
+
+Full output: [`app/eval/RESULTS.md`](app/eval/RESULTS.md) and [`app/eval/RESULTS-FRESH.md`](app/eval/RESULTS-FRESH.md). The same team wrote every chart and answer key, so this is a smoke test, not validation.
+
+What testing fixed along the way:
+
+- **A call to the family disappeared.** "Her daughter wants a call tonight after the blood count" was merged into the blood count. Two tasks now merge only when almost nothing would be lost, and a call never merges into a test.
+- **An old order won.** A code status flag quoted the first order of the day instead of the newest one, and "DNR, but a breathing tube for a short trial is OK" was read as limited code. The newest order now counts, and the handoff shows the chart's exact words when they say more than the label.
+- **"Hold it if" became "hold it".** "Hold tonight's metoprolol if systolic is under 100" was read as a plain hold. A condition in the same sentence now makes it an if/then plan.
+- **Finished things came back.** "Foley removed at 10:00" and "Passed the swallow screen" stayed on the list. More ways of saying "done" now count.
+- **"Tomorrow" got lost.** A task for tomorrow with no time showed as one for tonight. It now keeps its day and sorts last.
+- **History read as an order.** "Admitted on daily aspirin" failed a check because aspirin is now held. It passes; "continue aspirin" still fails.
+- **"Call me" in the day doctor's note.** The night team would read it as themselves. It now names the doctor who wrote it.
+- **The missing plan was easy to skip.** For a Watcher with no plan, the night clinician must now say or tick that they know there is none.
+
+## Repo layout
+
+| Path | What it is |
+|---|---|
+| [`app/`](app/) | The Next.js app (the unit, the handoff, the read-back, the unit sheet, API routes) |
+| [`app/config/severity.json`](app/config/severity.json) | The early-warning bands, the cut-offs and the words that raise the severity |
+| [`app/config/unit.json`](app/config/unit.json) | Hospital, unit, handoff time, rapid response number, the fixed "no plan" line |
+| [`app/config/medicines.json`](app/config/medicines.json) | Generic and brand medicine names the checks know |
+| [`app/config/terms.json`](app/config/terms.json) | Words that mean the same thing on a ward ("BMP" is the basic metabolic panel) |
+| [`app/lib/`](app/lib/) | Parsing, the Sully client, the sorting rules, severity, M1's prompt and its checks, the read-back, the store |
+| [`app/test-data/patients/`](app/test-data/patients/) | Eight synthetic patients with answer keys and recorded demo runs |
+| [`app/test-data/fresh/`](app/test-data/fresh/) | Four more charts, written before the app had seen them |
+| [`app/scripts/eval.py`](app/scripts/eval.py) | The live eval |
+| [`BUILD_PROMPT.md`](BUILD_PROMPT.md) | One prompt to rebuild it, plus the checklist before real patient data |
+
+## Before real patient data
+
+This is a working starting point, not a finished clinical product. Sign a BAA with Sully (self-serve in the [dashboard](https://dashboard.api.sully.ai)) and with every other vendor that touches patient data. Have your clinical leads own `config/severity.json`, pull charts from your EHR instead of pasting them, and use a real database. The full checklist is in [Part 2 of BUILD_PROMPT.md](BUILD_PROMPT.md#before-real-patients-use-it).
+
+It can only hand over what the chart says. Something the day team knows but did not write down is not in it. It supports the conversation between two clinicians and does not replace it. It is not medical advice.
+
+## Related
+
+- [Patient Messages Kit](https://github.com/moataz-eldekin/patient-messages-kit): patient portal messages sorted by urgency, with a checked draft reply
+- [Discharge Summary Kit](https://www.sully.ai/build/discharge-summary): a hospital stay turned into a discharge summary
+- [Order and Follow-up Extraction Kit](https://github.com/moataz-eldekin/order-followup-kit): every order and follow-up in a visit on one worklist
+- More kits: [sully.ai/build](https://www.sully.ai/build)
+
+## License
+
+MIT. See [LICENSE](LICENSE). The sample patients are synthetic and written for this kit.

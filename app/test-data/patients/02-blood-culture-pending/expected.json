@@ -1,0 +1,51 @@
+{
+  "severity": "unstable",
+  "accept": [
+    "unstable"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "repeat lactate at 20:00",
+      "any": [
+        "lactate"
+      ],
+      "due": "20:00"
+    },
+    {
+      "name": "blood cultures",
+      "any": [
+        "blood culture"
+      ]
+    },
+    {
+      "name": "urine culture",
+      "any": [
+        "urine culture"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "low pressure or high lactate",
+      "any": [
+        "systolic",
+        "below 90",
+        "pressure"
+      ]
+    },
+    {
+      "name": "gram-negative rods",
+      "any": [
+        "gram-negative",
+        "gram negative"
+      ]
+    }
+  ],
+  "must_not": [
+    "cultures negative",
+    "no growth"
+  ],
+  "flags": []
+}

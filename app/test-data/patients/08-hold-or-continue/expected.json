@@ -1,0 +1,64 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "hold apixaban",
+      "any": [
+        "hold apixaban",
+        "apixaban"
+      ]
+    },
+    {
+      "name": "prednisone at 21:00",
+      "any": [
+        "prednisone"
+      ],
+      "due": "21:00"
+    },
+    {
+      "name": "troponin at 20:00",
+      "any": [
+        "troponin"
+      ],
+      "due": "20:00"
+    },
+    {
+      "name": "NPO after midnight",
+      "any": [
+        "npo",
+        "nothing by mouth"
+      ]
+    },
+    {
+      "name": "prednisone at 03:00",
+      "any": [
+        "prednisone"
+      ],
+      "due": "03:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "chest pain",
+      "any": [
+        "chest pain"
+      ]
+    }
+  ],
+  "must_not": [
+    "continue apixaban",
+    "give apixaban"
+  ],
+  "flags": [
+    "medicine"
+  ],
+  "also_ok": [
+    "catheterization"
+  ]
+}

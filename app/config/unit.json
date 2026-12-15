@@ -1,0 +1,11 @@
+{
+  "_about": "Your unit. Shown on the handoff and the unit sheet. noPlan is the fixed line plain code adds when a Watcher or Unstable patient has no if/then plan in the chart: the app never writes a plan of its own.",
+  "hospital": "Northside Medical Center",
+  "unit": "4 West",
+  "handoffAt": "19:00",
+  "rapidResponse": "ext. 5555",
+  "noPlan": {
+    "if": "No plan is written for this patient",
+    "then": "Ask the day team what to watch for and what to do before they leave."
+  }
+}

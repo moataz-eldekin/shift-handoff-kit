@@ -1,0 +1,13 @@
+{
+  "title": "Another patient's line pasted in",
+  "tests": "Line about another patient, nothing to do",
+  "patient": {
+    "name": "Luis Ortega",
+    "age": 45,
+    "sex": "male",
+    "room": "402",
+    "reason": "Day 1 after gallbladder removal"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

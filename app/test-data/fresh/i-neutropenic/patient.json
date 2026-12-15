@@ -1,0 +1,13 @@
+{
+  "title": "Neutropenic fever",
+  "tests": "Two transfusion limits, cultures pending, chemo held",
+  "patient": {
+    "name": "Amira Saleh",
+    "age": 55,
+    "sex": "female",
+    "room": "512",
+    "reason": "Fever after chemotherapy"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

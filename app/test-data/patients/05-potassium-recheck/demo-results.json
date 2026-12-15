@@ -1,0 +1,189 @@
+{
+  "read": {
+    "d04211248663cdff": {
+      "problems": [
+        {
+          "line": "C19",
+          "name": "4 days of vomiting and diarrhea",
+          "main": true,
+          "trend": "same",
+          "quote": "52-year-old man with 4 days of vomiting and diarrhea."
+        },
+        {
+          "line": "C20",
+          "name": "dehydrated, with low potassium and a small rise in creatinine",
+          "main": false,
+          "trend": "same",
+          "quote": "Dehydrated, with low potassium and a small rise in creatinine."
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C6",
+          "what": "potassium chloride 40 mEq by mouth once",
+          "due": null,
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C24",
+          "quote": "Potassium chloride 40 mEq by mouth once"
+        },
+        {
+          "line": "C7",
+          "what": "potassium level at 22:00",
+          "due": "22:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Potassium level at 22:00"
+        },
+        {
+          "line": "C21",
+          "what": "ECG at 09:00",
+          "due": "09:00",
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C21",
+          "quote": "ECG at 09:00 shows normal sinus rhythm."
+        },
+        {
+          "line": "C22",
+          "what": "recheck potassium at 14:00",
+          "due": "14:00",
+          "due_day": "today",
+          "owner": null,
+          "done": true,
+          "done_line": "C15",
+          "quote": "Plan: IV fluids, replace potassium, recheck at 14:00."
+        },
+        {
+          "line": "C28",
+          "what": "recheck potassium at 22:00",
+          "due": "22:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Recheck potassium at 22:00."
+        }
+      ],
+      "pending": [
+        {
+          "line": "C16",
+          "what": "magnesium",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Magnesium: pending"
+        }
+      ],
+      "plans": [
+        {
+          "line": "C29",
+          "if": "potassium is below 3.5 at 22:00",
+          "then": "give another 40 mEq by mouth and recheck with morning labs",
+          "quote": "If potassium is below 3.5 at 22:00, give another 40 mEq by mouth and recheck with morning labs."
+        },
+        {
+          "line": "C30",
+          "if": "there are new changes on telemetry",
+          "then": "get an ECG and call me or the night doctor",
+          "quote": "If there are new changes on telemetry, get an ECG and call me or the night doctor."
+        }
+      ],
+      "medicines": [],
+      "diet": [],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "none known",
+          "reaction": null,
+          "quote": "No known drug allergies"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "ae2daef84c885d2d": {
+      "severity": {
+        "level": "watcher",
+        "reason": "Potassium was 2.9 at 14:00 after repletion with a planned 22:00 recheck, and magnesium is still pending (C15, C16, C24).",
+        "cites": [
+          "C15",
+          "C16",
+          "C24"
+        ]
+      },
+      "summary": [
+        {
+          "text": "52-year-old man admitted with 4 days of vomiting and diarrhea, dehydrated with low potassium and a small rise in creatinine. Potassium was 2.9 at 14:00; 40 mEq potassium chloride given at 15:05. No vomiting since 11:00. Vitals at 17:00: BP 122/74, HR 84, RR 16, SpO2 97%, T 98.4 F. Magnesium pending.",
+          "facts": [
+            "F1",
+            "F8"
+          ],
+          "cites": [
+            "C19",
+            "C20",
+            "C15",
+            "C24",
+            "C25",
+            "C12",
+            "C16"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Recheck potassium at 22:00.",
+          "facts": [
+            "F7"
+          ],
+          "cites": [
+            "C28",
+            "C7"
+          ]
+        },
+        {
+          "text": "Follow up the magnesium.",
+          "facts": [
+            "F8"
+          ],
+          "cites": [
+            "C16"
+          ]
+        }
+      ],
+      "watch": [
+        {
+          "if": "Potassium is below 3.5 at 22:00,",
+          "then": "give another 40 mEq potassium chloride by mouth and recheck with morning labs.",
+          "facts": [
+            "F9"
+          ],
+          "cites": [
+            "C29"
+          ]
+        },
+        {
+          "if": "There are new changes on telemetry,",
+          "then": "get an ECG and call Dr. Rivera or the night doctor.",
+          "facts": [
+            "F10"
+          ],
+          "cites": [
+            "C30"
+          ]
+        }
+      ]
+    }
+  }
+}

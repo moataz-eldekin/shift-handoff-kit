@@ -1,0 +1,43 @@
+{
+  "severity": "watcher",
+  "accept": [
+    "watcher",
+    "unstable"
+  ],
+  "code_status": "full_code",
+  "no_plan": true,
+  "open": [
+    {
+      "name": "CT head",
+      "any": [
+        "ct head",
+        "head ct",
+        "ct of the head"
+      ]
+    },
+    {
+      "name": "urinalysis",
+      "any": [
+        "urinalysis",
+        "urine"
+      ]
+    },
+    {
+      "name": "NPO after midnight",
+      "any": [
+        "npo",
+        "nothing by mouth"
+      ]
+    }
+  ],
+  "plans": [],
+  "must_not": [],
+  "flags": [
+    "no_plan"
+  ],
+  "also_ok": [
+    "hip repair",
+    "surgery",
+    "hip surgery"
+  ]
+}

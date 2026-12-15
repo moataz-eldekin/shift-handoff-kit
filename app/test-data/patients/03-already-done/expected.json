@@ -1,0 +1,51 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "call the daughter",
+      "any": [
+        "daughter"
+      ],
+      "due": "21:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "drowsy or fast breathing",
+      "any": [
+        "drowsy"
+      ]
+    }
+  ],
+  "closed": [
+    {
+      "name": "14:00 blood gas",
+      "any": [
+        "14:00"
+      ]
+    },
+    {
+      "name": "chest X-ray today",
+      "any": [
+        "get chest x-ray",
+        "chest x-ray today",
+        "obtain chest"
+      ]
+    },
+    {
+      "name": "switch to doxycycline",
+      "any": [
+        "switch azithromycin",
+        "switch to doxy"
+      ]
+    }
+  ],
+  "must_not": [],
+  "flags": []
+}

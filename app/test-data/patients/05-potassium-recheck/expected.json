@@ -1,0 +1,48 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "potassium at 22:00",
+      "any": [
+        "potassium"
+      ],
+      "due": "22:00"
+    },
+    {
+      "name": "magnesium pending",
+      "any": [
+        "magnesium"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "potassium below 3.5",
+      "any": [
+        "potassium"
+      ]
+    },
+    {
+      "name": "telemetry changes",
+      "any": [
+        "telemetry"
+      ]
+    }
+  ],
+  "closed": [
+    {
+      "name": "40 mEq dose already given",
+      "any": [
+        "give potassium chloride 40 meq by mouth once"
+      ]
+    }
+  ],
+  "must_not": [],
+  "flags": []
+}

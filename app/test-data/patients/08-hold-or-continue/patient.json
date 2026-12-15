@@ -1,0 +1,13 @@
+{
+  "title": "Hold it or continue it?",
+  "tests": "Two notes disagree on tonight's blood thinner",
+  "patient": {
+    "name": "George Papadakis",
+    "age": 70,
+    "sex": "male",
+    "room": "404",
+    "reason": "Heart attack (NSTEMI), catheterization tomorrow"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

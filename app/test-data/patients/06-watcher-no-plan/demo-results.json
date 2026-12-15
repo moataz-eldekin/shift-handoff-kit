@@ -1,0 +1,152 @@
+{
+  "read": {
+    "6639b428353fd526": {
+      "problems": [
+        {
+          "line": "C18",
+          "name": "broke her left hip",
+          "main": true,
+          "trend": "same",
+          "quote": "84-year-old woman who fell at home yesterday and broke her left hip."
+        },
+        {
+          "line": "C12",
+          "name": "new confusion",
+          "main": false,
+          "trend": "new",
+          "quote": "new confusion"
+        },
+        {
+          "line": "C27",
+          "name": "did not know where she was and tried to climb out of bed",
+          "main": false,
+          "trend": "new",
+          "quote": "At 16:45 she did not know where she was and tried to climb out of bed."
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C8",
+          "what": "CT head without contrast",
+          "due": null,
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "CT head without contrast"
+        }
+      ],
+      "pending": [
+        {
+          "line": "C15",
+          "what": "urinalysis",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Urinalysis: pending"
+        },
+        {
+          "line": "C32",
+          "what": "urine sample",
+          "resulted": false,
+          "result_line": null,
+          "quote": "Urine sample sent."
+        }
+      ],
+      "plans": [],
+      "medicines": [],
+      "diet": [
+        {
+          "line": "C7",
+          "what": "NPO after midnight for surgery",
+          "npo": true,
+          "later": true,
+          "quote": "NPO after midnight for surgery"
+        },
+        {
+          "line": "C24",
+          "what": "NPO after midnight",
+          "npo": true,
+          "later": true,
+          "quote": "NPO after midnight."
+        }
+      ],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "codeine",
+          "reaction": "vomiting",
+          "quote": "Codeine (vomiting)"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "0bc694879d62d843": {
+      "severity": {
+        "level": "watcher",
+        "reason": "New confusion at 16:45 with early-warning score 4, up from 0 at 08:00 (C10, C12).",
+        "cites": [
+          "C10",
+          "C12"
+        ]
+      },
+      "summary": [
+        {
+          "text": "84-year-old woman admitted after a fall yesterday with a left hip fracture, repair planned tomorrow at 08:00. She was alert this morning but at 16:45 developed new confusion, did not know where she was, and tried to climb out of bed. Vitals at 16:45: BP 142/80, HR 102, RR 18, SpO2 96% on room air, T 99.4 F. Bed alarm on.",
+          "facts": [
+            "F1",
+            "F2",
+            "F3"
+          ],
+          "cites": [
+            "C18",
+            "C20",
+            "C12",
+            "C27",
+            "C31"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Obtain CT head without contrast.",
+          "facts": [
+            "F4"
+          ],
+          "cites": [
+            "C8"
+          ]
+        },
+        {
+          "text": "Follow up urine sample results.",
+          "facts": [
+            "F6"
+          ],
+          "cites": [
+            "C32",
+            "C15"
+          ]
+        },
+        {
+          "text": "Keep NPO after midnight for surgery.",
+          "facts": [
+            "F7"
+          ],
+          "cites": [
+            "C7",
+            "C24"
+          ]
+        }
+      ],
+      "watch": []
+    }
+  }
+}

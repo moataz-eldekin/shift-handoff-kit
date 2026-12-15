@@ -1,0 +1,13 @@
+{
+  "title": "Potassium recheck at 10 pm",
+  "tests": "Recheck after a dose already given",
+  "patient": {
+    "name": "James O'Connor",
+    "age": 52,
+    "sex": "male",
+    "room": "409",
+    "reason": "Low potassium from gastroenteritis"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

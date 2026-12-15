@@ -1,0 +1,13 @@
+{
+  "title": "Old NPO line copied forward",
+  "tests": "Copied-forward note, diet changed",
+  "patient": {
+    "name": "Maria Santos",
+    "age": 59,
+    "sex": "female",
+    "room": "407",
+    "reason": "Upper GI bleed"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

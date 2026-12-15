@@ -1,0 +1,13 @@
+{
+  "title": "Tasks already done",
+  "tests": "Done tasks must drop off, oxygen target 88 to 92%",
+  "patient": {
+    "name": "Walter Kim",
+    "age": 66,
+    "sex": "male",
+    "room": "405",
+    "reason": "COPD exacerbation"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

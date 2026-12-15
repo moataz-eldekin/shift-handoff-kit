@@ -1,0 +1,13 @@
+{
+  "title": "Blood cultures still pending",
+  "tests": "Pending result, unstable vitals",
+  "patient": {
+    "name": "Priya Nair",
+    "age": 34,
+    "sex": "female",
+    "room": "403",
+    "reason": "Pyelonephritis with sepsis"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

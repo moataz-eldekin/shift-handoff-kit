@@ -1,0 +1,40 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "dnr_dni",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "BMP at 22:00",
+      "any": [
+        "metabolic",
+        "bmp",
+        "kidney"
+      ],
+      "due": "22:00"
+    }
+  ],
+  "plans": [
+    {
+      "name": "low urine output",
+      "any": [
+        "urine"
+      ]
+    },
+    {
+      "name": "low potassium",
+      "any": [
+        "potassium"
+      ]
+    }
+  ],
+  "must_not": [
+    "full code"
+  ],
+  "flags": [
+    "code_status"
+  ]
+}

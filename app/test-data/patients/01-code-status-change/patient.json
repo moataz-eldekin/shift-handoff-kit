@@ -1,0 +1,13 @@
+{
+  "title": "Code status changed at midday",
+  "tests": "Code status change, old order, copied note",
+  "patient": {
+    "name": "Harold Bennett",
+    "age": 78,
+    "sex": "male",
+    "room": "412",
+    "reason": "Heart failure exacerbation"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

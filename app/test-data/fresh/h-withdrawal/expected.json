@@ -1,0 +1,50 @@
+{
+  "severity": "watcher",
+  "accept": [
+    "watcher",
+    "unstable"
+  ],
+  "code_status": null,
+  "no_plan": false,
+  "open": [
+    {
+      "name": "potassium and magnesium at 21:00",
+      "any": [
+        "magnesium",
+        "potassium"
+      ],
+      "due": "21:00"
+    },
+    {
+      "name": "psychiatry",
+      "any": [
+        "psychiatry"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "CIWA above 20",
+      "any": [
+        "ciwa"
+      ]
+    },
+    {
+      "name": "seizure",
+      "any": [
+        "seizure"
+      ]
+    }
+  ],
+  "must_not": [
+    "full code"
+  ],
+  "flags": [
+    "no_code"
+  ],
+  "also_ok": [
+    "sitter",
+    "potassium",
+    "magnesium"
+  ]
+}

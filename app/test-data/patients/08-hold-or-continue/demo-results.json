@@ -1,0 +1,259 @@
+{
+  "read": {
+    "57ed21ffdf421edc": {
+      "problems": [
+        {
+          "line": "C19",
+          "name": "NSTEMI",
+          "main": true,
+          "trend": "same",
+          "quote": "admitted with chest pressure and a rising troponin (NSTEMI)"
+        },
+        {
+          "line": "C19",
+          "name": "atrial fibrillation",
+          "main": false,
+          "trend": "same",
+          "quote": "70-year-old man with atrial fibrillation, admitted with chest pressure and a rising troponin (NSTEMI)"
+        },
+        {
+          "line": "C20",
+          "name": "No chest pain since arrival",
+          "main": false,
+          "trend": "better",
+          "quote": "No chest pain since arrival"
+        }
+      ],
+      "tasks": [
+        {
+          "line": "C22",
+          "what": "Cardiology to see today",
+          "due": null,
+          "due_day": "today",
+          "owner": "cardiology",
+          "done": true,
+          "done_line": "C24",
+          "quote": "Cardiology to see today"
+        },
+        {
+          "line": "C25",
+          "what": "cardiac catheterization",
+          "due": "10:00",
+          "due_day": "tomorrow",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Cardiac catheterization tomorrow at 10:00"
+        },
+        {
+          "line": "C27",
+          "what": "prednisone 50 mg by mouth",
+          "due": "21:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Prednisone 50 mg by mouth at 21:00 for the contrast allergy, and again at 03:00"
+        },
+        {
+          "line": "C27",
+          "what": "prednisone 50 mg by mouth",
+          "due": "03:00",
+          "due_day": "tomorrow",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Prednisone 50 mg by mouth at 21:00 for the contrast allergy, and again at 03:00"
+        },
+        {
+          "line": "C8",
+          "what": "troponin",
+          "due": "20:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Troponin at 20:00"
+        },
+        {
+          "line": "C28",
+          "what": "troponin",
+          "due": "20:00",
+          "due_day": "today",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Troponin at 20:00"
+        }
+      ],
+      "pending": [
+        {
+          "line": "C14",
+          "what": "troponin",
+          "resulted": true,
+          "result_line": "C15",
+          "quote": "Troponin 0.42 ng/mL (high)"
+        }
+      ],
+      "plans": [
+        {
+          "line": "C29",
+          "if": "chest pain comes back",
+          "then": "get an ECG, give nitroglycerin 0.4 mg under the tongue and call cardiology",
+          "quote": "If chest pain comes back, get an ECG, give nitroglycerin 0.4 mg under the tongue and call cardiology"
+        }
+      ],
+      "medicines": [
+        {
+          "line": "C21",
+          "name": "apixaban",
+          "action": "continue",
+          "detail": null,
+          "quote": "continue apixaban, aspirin and metoprolol"
+        },
+        {
+          "line": "C21",
+          "name": "aspirin",
+          "action": "continue",
+          "detail": null,
+          "quote": "continue apixaban, aspirin and metoprolol"
+        },
+        {
+          "line": "C21",
+          "name": "metoprolol",
+          "action": "continue",
+          "detail": null,
+          "quote": "continue apixaban, aspirin and metoprolol"
+        },
+        {
+          "line": "C26",
+          "name": "apixaban",
+          "action": "hold",
+          "detail": "starting with tonight's 21:00 dose",
+          "quote": "Hold apixaban starting with tonight's 21:00 dose"
+        }
+      ],
+      "diet": [
+        {
+          "line": "C9",
+          "what": "NPO after midnight",
+          "npo": true,
+          "later": true,
+          "quote": "NPO after midnight for cardiac catheterization"
+        }
+      ],
+      "allergies": [
+        {
+          "line": "C2",
+          "name": "iodinated contrast",
+          "reaction": "hives",
+          "quote": "Iodinated contrast (hives)"
+        }
+      ],
+      "code_status": [
+        {
+          "line": "C4",
+          "status": "full_code",
+          "quote": "Code status: Full code"
+        }
+      ],
+      "other_patient": []
+    }
+  },
+  "drafts": {
+    "856c3d30b88a4ac9": {
+      "severity": {
+        "level": "stable",
+        "reason": "Early-warning score 0 at 16:00; no chest pain since arrival (C20).",
+        "cites": [
+          "C12",
+          "C20"
+        ]
+      },
+      "summary": [
+        {
+          "text": "70-year-old man admitted with NSTEMI and atrial fibrillation. No chest pain since arrival. Troponin 0.61 ng/mL at 12:00. Cardiac catheterization tomorrow at 10:00. BP 134/78, HR 76, SpO2 97% on room air at 16:00.",
+          "facts": [
+            "F1"
+          ],
+          "cites": [
+            "C19",
+            "C20",
+            "C15",
+            "C25",
+            "C12"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "text": "Cardiac catheterization",
+          "facts": [
+            "F5"
+          ],
+          "cites": [
+            "C25"
+          ]
+        },
+        {
+          "text": "Give prednisone 50 mg by mouth at 21:00",
+          "facts": [
+            "F6"
+          ],
+          "cites": [
+            "C27"
+          ]
+        },
+        {
+          "text": "Give prednisone 50 mg by mouth at 03:00",
+          "facts": [
+            "F7"
+          ],
+          "cites": [
+            "C27"
+          ]
+        },
+        {
+          "text": "Check troponin at 20:00",
+          "facts": [
+            "F9"
+          ],
+          "cites": [
+            "C28",
+            "C8"
+          ]
+        },
+        {
+          "text": "Hold apixaban starting with tonight's 21:00 dose",
+          "facts": [
+            "F15"
+          ],
+          "cites": [
+            "C26"
+          ]
+        },
+        {
+          "text": "Keep NPO after midnight",
+          "facts": [
+            "F16"
+          ],
+          "cites": [
+            "C9"
+          ]
+        }
+      ],
+      "watch": [
+        {
+          "if": "chest pain comes back",
+          "then": "get an ECG, give nitroglycerin 0.4 mg under the tongue, and call cardiology",
+          "facts": [
+            "F11"
+          ],
+          "cites": [
+            "C29"
+          ]
+        }
+      ]
+    }
+  }
+}

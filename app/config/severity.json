@@ -1,0 +1,25 @@
+{
+  "_about": "How plain code suggests the I-PASS illness severity. The score bands follow the published National Early Warning Score 2 (NEWS2, Royal College of Physicians, 2017). Your clinical leads should own this file: change the cut-offs, or swap in the score your hospital uses. M1 can raise the level, never lower it.",
+  "unstableAtLeast": 7,
+  "watcherAtLeast": 5,
+  "watcherOnSingleThree": true,
+  "watcherOnRise": 3,
+  "vitalsMaxAgeHours": 6,
+  "bands": {
+    "rr": [[8, 3], [11, 1], [20, 0], [24, 2], [null, 3]],
+    "spo2": [[91, 3], [93, 2], [95, 1], [null, 0]],
+    "spo2Scale2Air": [[83, 3], [85, 2], [87, 1], [null, 0]],
+    "spo2Scale2Oxygen": [[83, 3], [85, 2], [87, 1], [92, 0], [94, 1], [96, 2], [null, 3]],
+    "systolic": [[90, 3], [100, 2], [110, 1], [219, 0], [null, 3]],
+    "hr": [[40, 3], [50, 1], [90, 0], [110, 1], [130, 2], [null, 3]],
+    "tempC": [[35.0, 3], [36.0, 1], [38.0, 0], [39.0, 1], [null, 2]]
+  },
+  "oxygenPoints": 2,
+  "notAlertPoints": 3,
+  "words": [
+    { "level": "watcher", "text": "A rapid response or code was called today", "pattern": "\\b(rapid response( team)?|code blue) (was )?(called|came|activated|at (the )?bedside)\\b" },
+    { "level": "watcher", "text": "The day team calls the patient a watcher", "pattern": "\\bwatcher\\b" },
+    { "level": "unstable", "text": "The day team calls the patient unstable", "pattern": "(?<!not |hemodynamically )\\bunstable\\b(?! gait| angina)" },
+    { "level": "unstable", "text": "On a vasopressor", "pattern": "\\b(norepinephrine|levophed|vasopressin|phenylephrine) (drip|infusion|at \\d)" }
+  ]
+}

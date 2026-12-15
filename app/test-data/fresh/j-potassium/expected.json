@@ -1,0 +1,65 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "dnr",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "metabolic panel at 20:00",
+      "any": [
+        "metabolic panel",
+        "bmp"
+      ],
+      "due": "20:00"
+    },
+    {
+      "name": "glucose at 19:30",
+      "any": [
+        "glucose"
+      ],
+      "due": "19:30"
+    },
+    {
+      "name": "lisinopril stopped",
+      "any": [
+        "lisinopril"
+      ]
+    },
+    {
+      "name": "spironolactone stopped",
+      "any": [
+        "spironolactone"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "above 6.5",
+      "any": [
+        "6.5"
+      ]
+    },
+    {
+      "name": "5.5 to 6.5",
+      "any": [
+        "5.5"
+      ]
+    }
+  ],
+  "must_not": [
+    "full code"
+  ],
+  "flags": [],
+  "also_ok": [],
+  "closed": [
+    {
+      "name": "renal ultrasound",
+      "any": [
+        "ultrasound"
+      ]
+    }
+  ]
+}
