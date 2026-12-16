@@ -67,6 +67,12 @@ export function userMessage(patient: Patient, handoffAt: string, chart: ChartLin
   ].join("\n");
 }
 
+/** "Prednisone given tonight", "received 50 mg". Not "to be given at 21:00", "if given" or "given his allergy". */
+function saysGiven(text: string): boolean {
+  const rest = text.replace(/\b(?:be|being|not|not yet|not been|if|when|once|until|before) (?:given|administered)\b|\bgiven (?:his|her|their|the|that|this|a|an)\b/gi, " ");
+  return /\b(?:given|administered|received|got)\b/i.test(rest);
+}
+
 /** Lines whose every fact was replaced or done, with why. */
 function oldLines(facts: Fact[]): Map<string, string> {
   const out = new Map<string, string>();
@@ -373,7 +379,7 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     for (const part of sentences(x.text)) {
       // "Furosemide was given" when that dose is still to come and no line reports one.
       const dose = open.find((f) => f.kind === "task" && taskKind(f.text) === "give" && medicinesIn(f.text).some((m) => medicinesIn(part).includes(m)));
-      if (dose && /\b(?:was|were|been|already) given\b/i.test(part)) {
+      if (dose && saysGiven(part)) {
         const names = medicinesIn(dose.text);
         if (![...lines.values()].some((l) => /\b(given|gave|got|received|administered)\b/i.test(l.text) && medicinesIn(l.text).some((m) => names.includes(m)))) fail("old", `"${part}" says a dose was given. The chart still has it to give: "${dose.text}" (${dose.line}).`);
       }

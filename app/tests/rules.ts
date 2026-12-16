@@ -507,6 +507,16 @@ const draft = (name: string, start: string, change: (m: Draft, x: Loaded) => voi
 const act = (m: Draft, re: RegExp) => m.actions.find((a) => re.test(a.text))!;
 const plan = (m: Draft, re: RegExp) => m.watch.find((w) => re.test(w.if))!;
 for (const s of ["01", "02", "03", "04", "05", "06", "07", "08"]) draft("the recorded one passes", s, () => {}, null);
+// Prednisone is due at 21:00 and 03:00. At the 19:00 handoff nobody has given it yet.
+const cites = (x: Loaded, re: RegExp) => x.chart.filter((l) => re.test(l.text)).map((l) => l.id);
+for (const [text, want] of [
+  ["Prednisone given tonight for contrast allergy.", "old"],
+  ["He received prednisone for the contrast allergy.", "old"],
+  ["Prednisone was given for the contrast allergy.", "old"],
+  ["Prednisone to be given tonight for contrast allergy.", null],
+  ["Prednisone is due tonight given his contrast allergy.", null],
+] as const)
+  draft(text, "08", (m, x) => void m.summary.push({ text, if: "", then: "", facts: [], cites: cites(x, /prednisone|contrast/i) }), want);
 for (const s of ["01", "02", "03", "04", "05", "06", "08"]) {
   for (let i = 0; i < load(s).m1.actions.length; i++) {
     const x = load(s);

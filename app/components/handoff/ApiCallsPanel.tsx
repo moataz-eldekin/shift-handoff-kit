@@ -1,4 +1,5 @@
 import { ChevronRight, Code } from "lucide-react";
+import { LocalTime } from "@/components/LocalTime";
 import { Badge } from "@/components/ui/Badge";
 import { CopyButton } from "@/components/ui/CopyButton";
 import type { ApiCall } from "@/lib/types";
@@ -51,7 +52,7 @@ function CallRow({ call }: { call: ApiCall }) {
           <dd className="font-mono text-[13px] break-all">{call.requestId ?? "none"}</dd>
           <dt className="text-graphite">Time</dt>
           <dd>
-            <time dateTime={call.at} suppressHydrationWarning>{new Date(call.at).toLocaleTimeString()}</time>
+            <LocalTime iso={call.at} timeOnly />
           </dd>
           {Object.entries(call.requestHeaders).map(([k, v]) => (
             <HeaderRow key={k} name={k} value={v} />

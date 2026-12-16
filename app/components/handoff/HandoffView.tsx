@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, DemoBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { LocalTime } from "@/components/LocalTime";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { api, asAppError, postJson } from "@/lib/client";
-import { formatDate, formatDay, handoffStatus, STATUS_LABELS } from "@/lib/format";
+import { formatDay, handoffStatus, STATUS_LABELS } from "@/lib/format";
 import { FLAG_LABELS, KIND_LABELS, SEVERITY_LABELS } from "@/lib/labels";
 import type { AppError, ChartLine, Fact, Flag, Handoff, Read } from "@/lib/types";
 import { ApiCallsPanel } from "./ApiCallsPanel";
@@ -369,9 +370,7 @@ function LogCard({ h }: { h: Handoff }) {
       <ol className="mt-4 flex flex-col gap-1.5 text-[14px]">
         {h.log.map((e, i) => (
           <li key={i} className="grid gap-1 md:grid-cols-[200px_160px_1fr]">
-            <time dateTime={e.at} className="text-graphite" suppressHydrationWarning>
-              {formatDate(e.at)}
-            </time>
+            <LocalTime iso={e.at} className="text-graphite" />
             <span className="text-graphite">{e.by}</span>
             <span>{e.text}</span>
           </li>

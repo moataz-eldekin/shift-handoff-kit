@@ -2,8 +2,8 @@
 import { SEVERITY_LABELS } from "./labels";
 import type { ActionItem, Fact, Handoff, HandoffContent, Severity, WatchItem } from "./types";
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+export function formatDate(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone });
 }
 
 /** "2026-08-14" -> "Aug 14, 2026" (no time zone shift). */

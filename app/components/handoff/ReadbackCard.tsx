@@ -2,11 +2,11 @@
 
 import { Check, CircleAlert, Handshake } from "lucide-react";
 import { useMemo, useState } from "react";
+import { LocalTime } from "@/components/LocalTime";
 import { Button } from "@/components/ui/Button";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Input, Textarea } from "@/components/ui/Field";
 import { asAppError, postJson } from "@/lib/client";
-import { formatDate } from "@/lib/format";
 import { checkReadback } from "@/lib/readback";
 import type { AppError, Handoff, KeyPoint, Read } from "@/lib/types";
 
@@ -31,7 +31,7 @@ export function ReadbackCard({ h, read, canAccept, sampleReadback, onAccepted }:
             <Handshake aria-hidden className="h-5 w-5" strokeWidth={1.5} /> {a.by} has taken over
           </h2>
           <p className="text-[14px] text-graphite">
-            <time dateTime={a.at} suppressHydrationWarning>{formatDate(a.at)}</time>. {a.points.length - t} of {a.points.length} key points said back{t ? `, ${t} ticked after being highlighted` : ""}.
+            <LocalTime iso={a.at} />. {a.points.length - t} of {a.points.length} key points said back{t ? `, ${t} ticked after being highlighted` : ""}.
           </p>
         </div>
         <blockquote className="rounded-[12px] bg-cream p-4 text-[15px]">{a.readback}</blockquote>

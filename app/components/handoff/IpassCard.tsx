@@ -2,13 +2,14 @@
 
 import { Check, PenLine, Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { LocalTime } from "@/components/LocalTime";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ErrorNotice } from "@/components/ui/ErrorNotice";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { asAppError, ClientError, postJson } from "@/lib/client";
 import { missingFacts, newInEdit } from "@/lib/carry";
-import { codeDetail, dueLabel, formatDate, planLabel } from "@/lib/format";
+import { codeDetail, dueLabel, planLabel } from "@/lib/format";
 import { SEVERITY_LABELS } from "@/lib/labels";
 import type { ActionItem, AppError, CheckResult, Handoff, HandoffContent, Read, Severity, WatchItem } from "@/lib/types";
 import { Cites } from "./HandoffView";
@@ -314,7 +315,7 @@ export function SignedCard({ h, read, onLight, children }: { h: Handoff; read: R
         <div className="flex flex-col gap-1">
           <h2 className="text-[24px] font-medium tracking-[-0.02em]">I-PASS handoff</h2>
           <p className="text-[14px] text-graphite">
-            Signed by {s.by}, <time dateTime={s.at} suppressHydrationWarning>{formatDate(s.at)}</time>
+            Signed by {s.by}, <LocalTime iso={s.at} />
             {s.edited ? ", edited after the draft" : ", as drafted"}.{s.leftOut.length ? ` Left out on purpose: ${s.leftOut.join("; ")}.` : ""}
           </p>
         </div>

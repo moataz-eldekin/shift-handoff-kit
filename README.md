@@ -91,6 +91,8 @@ Eight synthetic patients in [`app/test-data/patients/`](app/test-data/patients/)
 | Luis Ortega, after surgery | A line about another patient, and nothing to do | Stable, an empty list, the line left out and flagged |
 | George Papadakis, heart attack | Two notes disagree on tonight's blood thinner | Hold it, flagged, with the 21:00 and 03:00 prednisone |
 
+M1 may raise a Stable patient to Watcher. The answer key accepts that for every Stable patient except the one with another patient's line.
+
 [`app/scripts/eval.py`](app/scripts/eval.py) runs them through the app against the live API. A patient passes when the severity and code status are right, every open item is on the list with its time, nothing extra is, every plan is there, the problems in the chart were flagged, every check passed, and a second check in the script finds no number that is not in the chart.
 
 Results on December 16, 2026. The right column is the last run of each set, every patient added fresh and run twice:
@@ -116,6 +118,7 @@ What testing fixed along the way:
 - **A code status was read too narrowly.** "Would not want a breathing tube or CPR" came back as DNI. It is DNR/DNI. On a later run the same line was skipped, and the handoff kept the old DNR with only a flag. Now a newer line that plainly gives a code status counts even when it was skipped.
 - **The read-back was too easy.** "If potassium is under 3.5, do nothing" counted as said. Later a reviewer wrote 102 wrong answers and 62 counted: the right leg for the left one, "no DNR" for DNR, platelets for red cells. All but one of them are now caught, and they are in the tests.
 - **A blood test became a dose.** The order "Magnesium and potassium at 21:00" came out as "Give magnesium and potassium", and the eval passed it: reading the handoffs by hand found it. A check now refuses it, and the answer key does too.
+- **A dose still to come was written as given.** On the hosted demo, the summary said "prednisone given tonight" at 19:00, with the doses due at 21:00 and 03:00. The check only knew "was given". It now knows "given", "received" and "administered" too.
 - **A copied NPO line was not flagged.** On the hosted demo, Text to JSON skipped the copied line. The handoff was right, but nobody was told about the old line. Plain code now finds it without the model.
 - **An old NPO came back.** Text to JSON once read "NPO for upper endoscopy this morning" as a task as well as a diet, so the newer "she may eat" closed only one of them. The check caught it and marked the draft. Now both close.
 - **A blood count ordered now became tomorrow's.** "CBC now" had no clock time, so it merged into the 06:00 one and nobody would have drawn it tonight. Both now stay.
