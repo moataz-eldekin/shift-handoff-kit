@@ -1143,6 +1143,12 @@ for (const [name, s, change, want] of [
     ["Blood cultures x2: positive for gram-negative rods", true],
     ["Blood cultures x2: growing E. coli", true],
     ["Blood cultures x2: E. coli, sensitive to ceftriaxone", false],
+    ["Blood cultures x2: no growth, final report to follow", true],
+    ["Blood cultures x2: gram-positive cocci, final identification to follow", true],
+    ["Blood cultures x2: preliminary, not final", true],
+    ["Blood cultures x2: no growth to date, incubating 5 days", true],
+    ["Blood cultures x2: no growth, will be held for 5 days", true],
+    ["Blood cultures x2: no growth on day 2 of 5 days", true],
     ["Blood cultures x2: no growth, final", false],
     ["Blood cultures x2: no growth at 5 days", false],
   ] as const) {
@@ -1155,6 +1161,8 @@ for (const [name, s, change, want] of [
   for (const [line, what, report] of [
     ["Give ceftriaxone 1 g IV now and recheck lactate at 20:00.", "ceftriaxone 1 g IV", "Ceftriaxone 1 g IV given at 14:50."],
     ["Transfuse 1 unit of red cells now, repeat hemoglobin 1 hour after.", "transfuse 1 unit of red cells", "1 unit of red cells transfused, finished at 14:50."],
+    ["Ceftriaxone 1 g IV now, if blood pressure drops call me tonight.", "ceftriaxone 1 g IV", "Ceftriaxone 1 g IV given at 14:50."],
+    ["CT head now, if worse tonight call neurosurgery.", "CT head", "CT head done at 14:50, no acute bleed."],
     ["ECG now and troponin at 21:00.", "ECG", "ECG done at 14:50, normal sinus rhythm."],
     ["Chest X-ray today and repeat CBC tonight.", "chest X-ray", "Chest X-ray done at 14:50."],
     ["CT head today, and MRI tomorrow at 09:00.", "CT head", "CT head done at 14:50, no acute bleed."],
@@ -1165,7 +1173,7 @@ for (const [name, s, change, want] of [
   const last = run("## Labs\n- 08:00 Blood cultures x2: pending\n- 12:00 Blood cultures x2: no growth to date\n- 18:00 Blood cultures x2: no growth, final", { pending: [{ what: "blood cultures x2", at: "Blood cultures x2: pending", resulted: true, resAt: "no growth, final" }, { what: "blood cultures x2", at: "no growth to date", resulted: true, resAt: "no growth, final" }] });
   ok("a final result also closes the entry for the early one", !last.open.length, last.facts);
   // A second dose, with something else between the two.
-  for (const line of ["Furosemide 40 mg IV now, watch urine output, second dose at 22:00.", "Furosemide 40 mg IV now, recheck potassium, and repeat the dose tonight.", "Furosemide 40 mg IV now, repeat tonight if urine output is below 500 mL."]) {
+  for (const line of ["Furosemide 40 mg IV now, watch urine output, second dose at 22:00.", "Furosemide 40 mg IV now, recheck potassium, and repeat the dose tonight.", "Furosemide 40 mg IV now, repeat tonight if urine output is below 500 mL.", "Furosemide 40 mg IV now, check blood pressure, then 40 mg more at 21:00."]) {
     const r = run(`## Notes\n${note("12:00", line)}${note("15:30", "Furosemide 40 mg IV given at 12:15.")}`, { tasks: [{ what: "furosemide 40 mg IV", at: line, doneAt: "given at 12:15", done: true }] });
     ok(`the second dose stays, flagged: ${line}`, r.has(/furosemide/i) && r.flagged(/may already be done/), r.facts);
   }
@@ -1179,6 +1187,13 @@ for (const [name, s, change, want] of [
     const r = run(`## Notes\n${note("14:00", "Repeat lactate in 4 hours.")}${note("18:30", `Lactate drawn at ${time}.`)}`, { tasks: [{ what: "repeat lactate in 4 hours", at: "Repeat lactate", doneAt: "Lactate drawn", done: true }] });
     ok(`"in 4 hours", drawn at ${time}: ${stays ? "stays" : "done"}`, r.has(/lactate/i) === stays, r.facts);
   }
+  // Sending cultures is done when they are drawn. Following them up is not.
+  for (const [what, report, stays] of [["Send blood cultures", "Blood cultures drawn at 15:00.", false], ["Follow up blood cultures", "Blood cultures drawn at 15:00.", true], ["Follow up blood cultures", "Blood cultures: Staph aureus in 2 of 2 bottles.", true], ["Follow up blood cultures", "Blood cultures x2: no growth, final.", false]] as const) {
+    const r = run(`## Notes\n${note("14:00", `${what}.`)}${note("15:30", report)}`, { tasks: [{ what, at: what, doneAt: report, done: true }] });
+    ok(`"${what}" ${stays ? "stays" : "is done"}: ${report}`, r.has(/cultures/i) === stays, r.facts);
+  }
+  const cx = run("## Labs\n- 08:00 Blood cx x2: pending\n- 16:10 Blood cx x2: NGTD", { pending: [{ what: "blood cx x2", at: "Blood cx x2: pending", resulted: true, resAt: "NGTD" }] });
+  ok("the short form of cultures follows the same rule", cx.open.length === 1, cx.facts);
   // New cultures for a new fever are not the ones from this morning.
   const sent = "## Labs\n- 08:00 Blood cultures x2: pending\n- 08:00 Urine culture: pending\n## Notes\n";
   for (const [text, n] of [["Send blood and urine cultures.", 3], ["Follow up blood and urine cultures.", 2]] as const) {

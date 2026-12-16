@@ -17,7 +17,7 @@ import unit from "@/config/unit.json";
 import { CODE_LABELS } from "./labels";
 import { minutes, writtenAt } from "./parse";
 import { findQuote } from "./quote";
-import { apart, codesIn, coveredByPanel, covers, dosesIn, keyWords, mayMerge, medicinesIn, numbersIn, pad, plainCode, resultOfPanel, sameFigures, sameTask, sameThing, shared, taskKind, timesIn, unnamedCare, unnamedConditions } from "./terms";
+import { apart, CALLS, codesIn, coveredByPanel, covers, dosesIn, keyWords, mayMerge, medicinesIn, numbersIn, pad, plainCode, resultOfPanel, sameFigures, sameTask, sameThing, shared, taskKind, timesIn, unnamedCare, unnamedConditions } from "./terms";
 import type { ChartLine, CodeStatus, Fact, FactKind, Flag, FlagKind, Severity } from "./types";
 
 type Row = Record<string, unknown>;
@@ -379,11 +379,11 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     const i = parts.findIndex((p) => sameTask(p, f.text) || shared(p, f.text).length > 0);
     const mine = keyWords(f.text);
     const rest = parts.slice(i + 1);
-    const others = (p: string) => [...keyWords(p.replace(/\bif\b.*$/i, " ").replace(/\b(?:bedtime|bed|hours?|later|evening|night|morning|midnight|once|twice|more|another|second|doses?|again|repeat|needed)\b/gi, " "))].some((w) => !mine.has(w));
+    const others = (p: string) => CALLS.test(p) || [...keyWords(p.replace(/\bif\b.*$/i, " ").replace(/\b(?:bedtime|bed|hours?|later|evening|night|morning|midnight|once|twice|more|another|second|doses?|again|repeat|needed)\b/gi, " "))].some((w) => !mine.has(w));
     const other = rest.findIndex(others);
     if (i < 0) return byId.get(f.line)!.text;
     // "Furosemide now, watch urine output, second dose at 22:00": a dose comes back after something else.
-    const back = other < 0 || taskKind(f.text) !== "give" ? [] : rest.slice(other + 1).filter((p) => /\b(?:repeat|again|second|another|(?:once|one) more)\b/i.test(p) && !others(p));
+    const back = other < 0 || !(taskKind(f.text) === "give" || (taskKind(f.text) === "other" && medicinesIn(f.text).length)) ? [] : rest.slice(other + 1).filter((p) => /\b(?:repeat|again|second|another|more)\b/i.test(p) && !others(p));
     return [...parts.slice(i, other < 0 ? undefined : i + 1 + other), ...back].join(" , ");
   };
   const round = new Map<Fact, { again: boolean; tonight: boolean; second: boolean }>();
@@ -412,7 +412,7 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
     const names = closing ? (shared(f.text, `${closing.note ?? ""} ${closing.text}`).length > 0 && covers(closing.text, f.text)) || panel : false;
     const laterLine = closing && !sameLine && at(closing.id) >= at(f.line) - (f.kind === "pending" ? 60 : 0) && !excluded.has(closing.id);
     // The line must say it happened ("Chest X-ray done at 11:20") or give the result, and not say the opposite.
-    const says = closing ? reportsDone(f, closing) && !visitAhead(f, closing.text) && !(f.kind === "pending" ? interim(f, closing.text) : notFinal(f, closing.text)) : false;
+    const says = closing ? reportsDone(f, closing) && !visitAhead(f, closing.text) && !(f.kind === "pending" || /^(?:follow|chase)/i.test(f.text) ? interim(f, closing.text) : notFinal(f, closing.text)) : false;
     // Done hours before it is due is another round of the same test, not this one.
     const said = wait && closing && timesIn(closing.text).length === 1 ? minutes(timesIn(closing.text)[0]) : undefined;
     const gap = due !== undefined && closing ? due - (said ?? at(closing.id)) : 0;
@@ -670,8 +670,9 @@ const LATER_ON = /\b(?:(?:on |by |this |next )?(?:mon|tues|wednes|thurs|fri|satu
 const notFinal = (f: Fact, text: string) => CULTURE.test(f.text) && !FINAL.test(text) && (/\b(?:to date|ngtd|prelim\w*|so far|at \d+ (?:hours?|hrs?|h)|to follow|final pending|gram[- ](?:positive|negative))\b/i.test(text) || (/\bgram stain\b/i.test(text) && !/\bgram stain\b/i.test(f.text)) || /\bno growth\b/i.test(text));
 /** A pending culture is back only when a line says final, 5 days or what the organism is sensitive to, or a urine or swab is negative. "Gram-negative rods" is the start. */
 const interim = (f: Fact, text: string) => CULTURE.test(f.text) && !FINAL.test(text) && !(!/\bblood\b/i.test(f.text) && /(?<!gram[- ])\bnegative\b/i.test(text) && !notFinal(f, text));
-const CULTURE = /\bcultures?\b/i;
-const FINAL = /\bfinal(?:ized)?\b(?! (?:pending|to follow|result pending))|\b(?:5|five) days\b|\b(?:sensitive|susceptible|resistant) to\b/i;
+const CULTURE = /\b(?:cultures?|b?cx)\b/i;
+// "Final report to follow" and "incubating 5 days" are not final: the words for not yet win.
+const FINAL = /^(?!.*\b(?:to date|ngtd|prelim\w*|so far|to follow|not (?:yet )?final|pending|day \d of|held|incubat\w*|at \d+ (?:hours?|hrs?|h))\b).*(?:\bfinal(?:ized)?\b(?! (?:pending|to follow|result pending))|\b(?:5|five) days\b|\b(?:sensitive|susceptible|resistant) to\b)/i;
 
 const VISIT = /\b(see|consult|evaluate|evaluation|assess|review)\b/i;
 /** "They will come tonight", "will evaluate after the OR": the visit is still ahead. */
