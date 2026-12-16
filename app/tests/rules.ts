@@ -55,6 +55,16 @@ function run(md: string, read: Record<string, Row[]>, handoff = "19:00") {
   };
 }
 
+// ---------- An old NPO copied into a later note, on a line Text to JSON skipped ----------
+{
+  const md = (later: string) => `## Orders\n- 07:00 NPO for upper endoscopy\n- ${later}\n## Notes\n### 07:30 Progress note, Dr. Osei\nNPO for upper endoscopy this morning.\n### 16:40 Progress note, Dr. Osei\nNPO for upper endoscopy this morning.`;
+  const npo = { what: "NPO for upper endoscopy", npo: true, at: "NPO for upper endoscopy" };
+  const r = run(md("11:30 Diet: clear liquids"), { diet: [npo, { what: "clear liquids", npo: false, at: "clear liquids" }] });
+  ok("a skipped copied NPO line is still flagged", r.flags.filter((f) => f.kind === "copied").length === 1 && !r.has(/npo/i), r.flags);
+  const still = run(md("11:30 Complete blood count at 21:00"), { diet: [npo] });
+  ok("a copied NPO line that still holds is not flagged", !still.flags.some((f) => f.kind === "copied") && still.has(/npo/i), still.flags);
+}
+
 // ---------- Giving and checking are two things ----------
 {
   const md = "## Orders\n- 14:00 Potassium chloride 40 mEq by mouth tonight\n- 14:00 Basic metabolic panel at 22:00";

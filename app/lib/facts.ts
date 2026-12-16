@@ -538,7 +538,10 @@ export function buildFacts(raw: unknown, chart: ChartLine[], patient: { name: st
   for (const l of chart) {
     if (!l.copiedFrom || flags.some((x) => x.kind === "code_status" && x.lines.includes(l.id))) continue;
     // Replaced by a newer entry that says something else, not merged into one that says the same.
-    const stale = facts.find((f) => f.line === l.id && f.kind !== "code" && f.by && f.by !== l.copiedFrom && at(f.by) > at(l.id) && (f.state === "done" || (f.state === "superseded" && !facts.some((k) => k.line === f.by && k.also.includes(l.id)))));
+    const read = facts.find((f) => f.line === l.id && f.kind !== "code" && f.by && f.by !== l.copiedFrom && at(f.by) > at(l.id) && (f.state === "done" || (f.state === "superseded" && !facts.some((k) => k.line === f.by && k.also.includes(l.id)))));
+    // Text to JSON sometimes skips the copied line. An old NPO in it is still found through the diet entry it repeats.
+    const origin = at(l.copiedFrom);
+    const stale = read ?? (facts.some((f) => f.line === l.id) ? undefined : facts.find((f) => f.kind === "diet" && f.action === "hold" && f.state === "superseded" && f.by && /\b(?:npo|nothing by mouth)\b/i.test(l.text) && at(f.by) > origin && facts.some((k) => k.kind === "diet" && k.line === f.by && k.action === "continue" && k.state === "open")));
     const now = stale && facts.find((f) => f.line === stale.by && f.kind === stale.kind);
     if (stale) flag("copied", `The ${l.time} note still says "${stale.text}", copied from the ${byId.get(l.copiedFrom)?.time} note. ${now ? `The newer entry at ${when(stale.by!) ?? stale.by} says "${now.text}", so the handoff leaves the old line out.` : `It was done at ${when(stale.by!) ?? stale.by}.`}`, [l.id, l.copiedFrom, stale.by!]);
   }

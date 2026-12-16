@@ -2,6 +2,8 @@
 
 An open-source app that writes the end-of-shift handoff for a hospital unit. Give it each patient's chart for the day. Plain code works out what is still true: the newest code status wins, finished tasks drop off, a line copied from this morning's note does not come back as news. It scores how sick each patient is from the vital signs. Then a short I-PASS handoff is written, and plain code checks it both ways: that nothing open it read is missing, and that the numbers, medicines and plans are in the chart. The clinician going home edits and signs. The one taking over reads it back, and anything they did not say is highlighted before they can accept. Built on the [Sully API](https://sully.ai/api): [Sully Text to JSON](https://docs.sully.ai/text-to-json.md) reads every problem, task, pending result, if/then plan and code status with its exact words, and [Sully M1](https://docs.sully.ai/sully-m1.md) writes the handoff.
 
+**Try it:** [live demo](https://sullybuild.vercel.app/shift-handoff) (log in as the day or the night clinician; capped at about 60 live Sully requests a day, after that the sample patients replay a recorded run).
+
 <p>
   <img src="docs/screenshots/handoff.png" alt="One patient's handoff: a code status that changed at midday flagged to check before signing, the I-PASS card with severity, summary and actions, and the day's chart on the right with line numbers" width="820">
 </p>
@@ -114,6 +116,7 @@ What testing fixed along the way:
 - **A code status was read too narrowly.** "Would not want a breathing tube or CPR" came back as DNI. It is DNR/DNI. On a later run the same line was skipped, and the handoff kept the old DNR with only a flag. Now a newer line that plainly gives a code status counts even when it was skipped.
 - **The read-back was too easy.** "If potassium is under 3.5, do nothing" counted as said. Later a reviewer wrote 102 wrong answers and 62 counted: the right leg for the left one, "no DNR" for DNR, platelets for red cells. All but one of them are now caught, and they are in the tests.
 - **A blood test became a dose.** The order "Magnesium and potassium at 21:00" came out as "Give magnesium and potassium", and the eval passed it: reading the handoffs by hand found it. A check now refuses it, and the answer key does too.
+- **A copied NPO line was not flagged.** On the hosted demo, Text to JSON skipped the copied line. The handoff was right, but nobody was told about the old line. Plain code now finds it without the model.
 - **An old NPO came back.** Text to JSON once read "NPO for upper endoscopy this morning" as a task as well as a diet, so the newer "she may eat" closed only one of them. The check caught it and marked the draft. Now both close.
 - **A blood count ordered now became tomorrow's.** "CBC now" had no clock time, so it merged into the 06:00 one and nobody would have drawn it tonight. Both now stay.
 - **A first result closed a culture.** "No growth to date" and a Gram stain counted as the result. The culture now stays on the list until a line says final, 5 days, or what the organism is sensitive to.
