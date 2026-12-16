@@ -105,6 +105,8 @@ Results on December 16, 2026. The right column is the last run of each set, ever
 
 The first runs are the more honest numbers for a chart the app has never seen. They missed a call to the family, a code status written in plain words, the line between two plans, and a consult that had not come yet. Text to JSON also reads the same chart a little differently each time: in the full runs before the last one, 16 of 288 handoffs had something wrong, 8 of them on the harder charts. Each cause is fixed, but a new chart can still surprise the rules, which is why the clinician signs with the chart next to the handoff.
 
+Three small rule fixes came after these runs. They are covered by `npm test`, not by a new live run.
+
 Full output: [`RESULTS.md`](app/eval/RESULTS.md), [`RESULTS-FRESH.md`](app/eval/RESULTS-FRESH.md), [`RESULTS-HARD.md`](app/eval/RESULTS-HARD.md). `npm test` runs about 700 checks of the plain-code rules with no network call and no cost: wrong drafts that must fail, read-backs that say the opposite, doses and holds that must not vanish. The same team wrote every chart and answer key, so this is a smoke test, not validation.
 
 What testing fixed along the way:
