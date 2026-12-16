@@ -34,9 +34,13 @@ function stem(w: string): string {
   return w;
 }
 
+const SIDED = /(?<![\d.]\s?)\b([LR])\b(?=\s+(?:wrist|ankle|foot|hand|elbow|leg|arm|knee|hip|shoulder|eye|ear|lung|kidney|heel|flank|breast|calf|thigh|groin|side|lower|upper|chest|IJ|AC)\b)/g;
+/** "X-ray of the L wrist" is the left wrist. "2 L nasal cannula" is not. */
+const sides = (t: string) => t.replace(SIDED, (s) => (s === "L" ? "left" : "right"));
+
 /** The meaning-carrying words of a text, stemmed, synonyms mapped. Numbers are left out: see numbersIn. */
 export function keyWords(text: string): Set<string> {
-  let t = ` ${genericNames(text).toLowerCase().replace(/[’']/g, "'")} `
+  let t = ` ${genericNames(sides(text)).toLowerCase().replace(/[’']/g, "'")} `
     // "in 6 hr" is hours, "HR 118" is the heart rate.
     .replace(/(\d)\s*hrs?\b/g, "$1 hours");
   for (const [re, canon] of ALIASES) t = t.replace(re, canon);
@@ -89,11 +93,16 @@ const APART = (terms as { apart: string[][] }).apart.map((row) => row.map((choic
 
 /** Each names a different one of two choices: left and right, chest and abdomen, IV and by mouth, drops and rises. */
 export function apart(a: string, b: string): boolean {
-  return APART.some((row) => {
-    const [ka, kb] = [a, b].map((t) => row.flatMap((re, i) => (re.test(t) ? [i] : [])));
-    return ka.length > 0 && kb.length > 0 && !ka.some((i) => kb.includes(i));
-  });
+  return choices(a, b).some(([ka, kb]) => !ka.some((i) => kb.includes(i)));
 }
+/** The rows both texts choose from, with what each one says. */
+const choices = (a: string, b: string) => APART.map((row) => [a, b].map((t) => row.flatMap((re, i) => (re.test(sides(t)) ? [i] : [])))).filter(([ka, kb]) => ka.length > 0 && kb.length > 0);
+
+/** The second text speaks of everything the first one names: "CT chest done" does not cover "CT chest and abdomen". */
+export const covers = (done: string, task: string): boolean => choices(task, done).every(([kt, kd]) => kt.every((i) => kd.includes(i)));
+
+/** "Drain 1" and "drain 2": a number or letter that is a name, not an amount, a time or how many. */
+const marks = (t: string) => [...t.matchAll(/\b(?:drain|tube|line|site|wound|port|bed|unit|pump|chamber|lumen|[Hh]epatitis|[Vv]itamin|[Ff]actor|[Tt]roponin|[Gg]roup)\s*(?:#|no\.?\s*)?(\d+|[A-Z]\d*|V?I+|IX|IV)\b/g)].map((m) => m[1]);
 
 /** Words that differ between two wordings of the same thing and change nothing. */
 const LOOSE = new Set((terms as { loose: string[] }).loose.flatMap((w) => [...keyWords(w)]));
@@ -103,7 +112,9 @@ const LOOSE = new Set((terms as { loose: string[] }).loose.flatMap((w) => [...ke
  * "CT chest" and "CT abdomen" each name something the other does not, so both stay.
  */
 export function mayMerge(a: string, b: string): boolean {
-  if (apart(a, b)) return false;
+  if (choices(a, b).some(([x, y]) => x.join() !== y.join())) return false;
+  const [ma, mb] = [marks(a), marks(b)];
+  if (ma.length && mb.length && ma.join() !== mb.join()) return false;
   const [ka, kb] = [a, b].map((t) => [...keyWords(t)].filter((w) => !LOOSE.has(w)));
   return ka.every((w) => kb.includes(w)) || kb.every((w) => ka.includes(w));
 }
@@ -127,7 +138,7 @@ export function sameThing(a: string, b: string): boolean {
 }
 
 export const CALLS = /\b(call|calls|calling|tell|notify|page|phone|update|talk|speak|inform)\b/i;
-const CHECKS = /\b(check|recheck|repeat|draw|follow|level|levels|monitor)\b/i;
+const CHECKS = /\b(check|recheck|repeat|draw|follow|level|levels|trough|peak|monitor)\b/i;
 const GIVES = /\b(give|administer|infuse|transfuse|replace|replete|start|restart|resume)\b/i;
 
 const UNIT: Record<string, [string, number]> = { mg: ["mg", 1], mcg: ["mg", 0.001], g: ["mg", 1000], meq: ["meq", 1], unit: ["unit", 1], units: ["unit", 1], ml: ["ml", 1], l: ["ml", 1000], liter: ["ml", 1000], liters: ["ml", 1000], tab: ["tablet", 1], tabs: ["tablet", 1], tablet: ["tablet", 1], tablets: ["tablet", 1], puff: ["puff", 1], puffs: ["puff", 1] };
@@ -161,7 +172,7 @@ export function sameFigures(a: string, b: string): boolean {
 export const NEGATED = /\b(do not|don't|dont|does not|doesn't|never|no need|not needed|not necessary|not|without|nothing|avoid)\b/i;
 
 /** Turns what follows round: "hold", "skip", "cancel", "stop holding", "no longer". */
-const TURNS = /\b(hold|holding|skip|cancel|stop|stopping|avoid|no longer|do not|don't|dont|never|omit|withhold|discontinue)\b/gi;
+const TURNS = /\b(hold|holding|skip|cancel|stop|stopping|avoid|no longer|do not|don't|dont|do without|never|omit|withhold|discontinue|defer|postpone|delay|refuse|refused|decline|optional|can wait)\b/gi;
 export const turnsIn = (t: string) => [...new Set([...t.matchAll(TURNS)].map((m) => m[1].toLowerCase().replace(/^don'?t$/, "do not").replace(/^(hold|stop)ing$|^(stop)ping$/, (_, a, b) => a ?? b)))];
 
 /**
@@ -193,8 +204,8 @@ const CODES: Array<[RegExp, CodeStatus]> = [
   [/\bfull code\b/gi, "full_code"],
   [/\bcomfort (?:care|measures)\b/gi, "comfort_care"],
 ];
-const CODE_OFF_BEFORE = /\b(?:not|isn't|is not|no longer|never|from|was|were|previously|used to be|old)\s+(?:a\s+|the\s+|listed as\s+|written as\s+)?$/i;
-const CODE_OFF_AFTER = /^\s*(?:order\s+|status\s+)?(?:was |is |has been |been )?(?:cancelled|canceled|revoked|reversed|rescinded|removed|no longer|discontinued|lifted|stopped|off)\b/i;
+const CODE_OFF_BEFORE = /\b(?:not|isn't|is not|no longer|never|no|from|was|were|previously|used to be|old|revoked?|rescind(?:ed)?|reversed?|cancel(?:l?ed)?|lift(?:ed)?|removed?|declin(?:es?|ed)|refus(?:es?|ed))\s+(?:a\s+|the\s+|his\s+|her\s+|their\s+|listed as\s+|written as\s+)?$/i;
+const CODE_OFF_AFTER = /^\s*(?:order\s+|status\s+)?(?:was |is |has been |been )?(?:cancelled|canceled|revoked|reversed|rescinded|removed|no longer|discontinued|lifted|stopped|suspended|on hold|declined|refused|off|(?:his|her|their|the|an) old)\b/i;
 
 /** The code statuses a text says hold. "Not DNR", "changed from full code" and "DNR was cancelled" do not count. */
 export function codesIn(text: string): CodeStatus[] {
@@ -202,7 +213,7 @@ export function codesIn(text: string): CodeStatus[] {
   const out: CodeStatus[] = [];
   // In plain words: "she would not want a breathing tube or CPR".
   const refuses = (what: string) => text.split(/[.;]|\bbut\b/i).some((p) => new RegExp(`\\b(?:no|not want|not have|not do|not start|not attempt|never want|n't want|refuses?|refused|declines?|declined|against|without)\\b[^,]{0,45}\\b(?:${what})\\b(?![^,]{0,12}\\b(?:ok|okay|fine|allowed|acceptable)\\b)`, "i").test(p));
-  const cpr = refuses("cpr|chest compressions|resuscitation");
+  const cpr = refuses("cpr|chest compressions|resuscitation|resuscitated");
   const tube = refuses("breathing tube|intubation|be intubated|breathing machine|ventilator");
   if (cpr && tube) return ["dnr_dni"];
   if (cpr) out.push("dnr");
@@ -215,6 +226,22 @@ export function codesIn(text: string): CodeStatus[] {
     });
   }
   return out;
+}
+
+/**
+ * A code status said so plainly that it may stand against what Text to JSON read: "Code status is now DNR/DNI", a line
+ * that is only "DNR", or the patient's own "she would not want a breathing tube or CPR". "No CPR given by bystanders",
+ * "her husband is DNR" and "declines comfort care" are not.
+ */
+export function plainCode(text: string): CodeStatus | undefined {
+  const own = codesIn(text);
+  // "Code status changed to DNR after a talk with family": the talk is over.
+  const now = text.replace(/\b(?:after|per|following)\b[^.;]*\b(?:talk\w*|discussion|meeting|conversation)\b[^.;]*/gi, " ");
+  if (own.length !== 1 || /\?|\b(if|whether|unless|discuss\w*|talk\w*|ask\w*|clarify|confirm\w*|consider\w*|unsure|unclear|previous(?:ly)?|prior|last (?:admission|stay|year)|used to|mother|father|parents?|sister|brother|roommate|training|form|papers?|bracelet)\b/i.test(now)) return undefined;
+  const CODE = "(?:dnr|dni|do not resuscitate|do not intubate|full code|comfort care|comfort measures)";
+  const stated = new RegExp(`\\bcode status\\b\\s*(?:is|was|now|:|-|,|to|as|has been|changed|updated|reversed|made|\\s)*\\b${CODE}\\b|^\\W*(?:now |made |patient is (?:now )?|s?he is (?:now )?)?${CODE}(?:\\s*(?:/|and|,)\\s*${CODE})?\\W*$|\\bwants? to be (?:made )?${CODE}\\b`, "i");
+  const refused = /\b(?:patient|pt|he|she|they)\b[^.;]{0,30}\b(?:(?:would|does|do|did)(?: not|n't) want|never want(?:s|ed)?|wants? no|refuses?|declines?)\b[^.;]{0,40}\b(?:cpr|chest compressions|resuscitation|breathing tube|intubation|be intubated|be resuscitated|breathing machine)\b(?!\s+(?:discussed|training|today|for now))/i;
+  return stated.test(text) || refused.test(text) ? own[0] : undefined;
 }
 
 const CLOCK = /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*(am|pm|a\.m\.|p\.m\.))?|\b(1[0-2]|[1-9])\s*(am|pm|a\.m\.|p\.m\.)(?![a-z])|\b([01]\d|2[0-3])([0-5]\d)\s*(?:h|hrs|hours)\b/gi;

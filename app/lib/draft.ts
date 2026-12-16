@@ -20,7 +20,7 @@ import { CODE_LABELS, KIND_LABELS } from "./labels";
 import { M1_MODEL, SullyError, chat, type ChatMessage, type ChatRequest } from "./sully";
 import { SEVERITY_ORDER } from "./severity";
 import { minutes, sentences } from "./parse";
-import { dosesIn, keyWords, limitsIn, medicinesIn, numbersIn, shared, SYMPTOMS, taskKind, timesIn, turnsIn, unnamedCare, unnamedConditions } from "./terms";
+import { apart, dosesIn, keyWords, limitsIn, medicinesIn, numbersIn, shared, SYMPTOMS, taskKind, timesIn, turnsIn, unnamedCare, unnamedConditions } from "./terms";
 import type { ActionItem, ApiCall, ChartLine, CheckId, CheckResult, Fact, HandoffContent, Issue, Severity, SeverityResult, SummaryItem, WatchItem } from "./types";
 
 const LEVELS: Severity[] = ["stable", "watcher", "unstable"];
@@ -150,6 +150,7 @@ function plainAction(t: string, due?: string, tomorrow = false): string {
   return cut.split(/\s+/).length >= 2 ? cut : text;
 }
 /** Words that give a result for a test that has none yet. */
+const laterWords = (t: string) => [...new Set([...t.matchAll(/\b(tomorrow|morning|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi)].map((m) => m[1].toLowerCase()))];
 const RESULT_WORDS = /\b(negative|positive|normal|no growth|grew|growing|elevated|unremarkable|clean|clear|came back|ruled out|resulted|no acute)\b/i;
 /** The sentence says not to do something. */
 const DO_NOT = /\b(do not|don't|dont|never|no need|not needed|not necessary|unless|no (?:further |more )?(?:follow[- ]?up|action))\b/i;
@@ -254,6 +255,9 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     if (turned.length && !lost.length) fail("plans", `The plan for ${f.id} must keep each cut-off in the same direction (${turned.map((x) => x.replace("low", "below").replace("high", "above")).join(", ")}): "${f.text}".`);
     // "Give 40 mEq" must not come back as "do not give" or "hold".
     const src = [f.text, ...[f.line, ...f.also].map((l) => lines.get(l)?.text ?? "")].join(" ");
+    if (w.some((x) => apart(x.if, f.if ?? "") || apart(x.then, f.then ?? ""))) fail("plans", `The plan for ${f.id} is not the chart's: "${f.text}". Keep its condition and what to do.`);
+    const when = w.flatMap((x) => laterWords(x.then)).filter((x) => !laterWords(`${f.text} ${f.quote ?? ""} ${[f.line, ...f.also].map((l) => lines.get(l)?.text ?? "").join(" ")}`).includes(x));
+    if (when.length) fail("plans", `The plan for ${f.id} says "${when.join('", "')}". The chart does not: "${f.text}".`);
     const against = turnsIn(w.map((x) => x.then).join(" ")).filter((x) => !turnsIn(src).includes(x));
     if (against.length) fail("plans", `The plan for ${f.id} says "${against.join('", "')}", and the chart does not: "${f.text}".`);
     // Nothing to do may fall out: the call, and most of the words of the plan.
@@ -276,6 +280,23 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     const hold = own.some((f) => f.kind === "medicine" || f.kind === "diet");
     if ((DO_NOT.test(a.text) && !DO_NOT.test(orig)) || (!hold && turnsIn(a.text).some((w) => !turnsIn(orig).includes(w)))) fail("old", `"${a.text}" says not to do it. The chart does not: "${own[0]?.text ?? ""}".`);
     if (hold && LIFTS.test(a.text) && !LIFTS.test(orig)) fail("old", `"${a.text}" ends it. The chart does not: "${own[0]?.text ?? ""}".`);
+    // "Right leg" for "left leg", "by mouth" for "IV", "her son" for "her daughter".
+    const cited = a.cites.map((c) => lines.get(c)!.text).join(" ");
+    if (own.length && apart(a.text, orig)) fail("old", `"${a.text}" is not what the chart says: "${own[0].text}". Write it as the chart does.`);
+    // "In the morning" for something the chart wants tonight.
+    if (own.length && !own.some((f) => f.dueDay === "tomorrow")) {
+      const when = laterWords(a.text).filter((w) => !laterWords(`${orig} ${cited}`).includes(w));
+      if (when.length) fail("times", `"${a.text}" says "${when.join('", "')}". The chart does not: "${own[0].text}".`);
+    }
+    // "Magnesium and potassium at 21:00", with no dose, is a blood test.
+    const src = own.map((f) => `${f.text} ${f.quote ?? ""}`).join(" ");
+    if (own.length && own.every((f) => f.kind === "task") && /\b(?:give|administer|infuse|replace|replete|start)\b[^.;]*\b(?:potassium|magnesium|calcium|phosph\w+|sodium)\b/i.test(a.text) && !dosesIn(src).length && !/\b(?:give|administer|infuse|replace|replete|start)\b/i.test(src)) fail("old", `"${a.text}" says to give it. The chart names no dose: "${own[0].text}". Write it as a test to check.`);
+    // "Daughter called" reads as done.
+    const past = /\b(?:called|given|drawn|completed|done|was|were)\b/i;
+    if (own.some((f) => f.kind === "task" && f.state === "open") && past.test(a.text.replace(/\b(?:before|after|until|once|when|since)\b[^,.;]*/gi, " ").replace(/^(?:follow[- ]?up|review|check (?:the )?results?)\b.*/i, " ")) && !past.test(own.map((f) => f.text).join(" "))) fail("old", `"${a.text}" reads as already done. Say what still has to be done: "${own[0].text}".`);
+    // "Hold warfarin" in the item for apixaban.
+    const foreign = own.length ? medicinesIn(a.text).filter((m) => !medicinesIn(`${orig} ${cited}`).includes(m)) : [];
+    if (foreign.length) fail("medicines", `${foreign.join(", ")} in "${a.text}" is not in the lines behind it. Take it out.`);
     for (const f of own.filter((x) => open.includes(x))) {
       // A held medicine's item must say to hold it, never "do not hold" or "make sure it is given".
       if (f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && (!/\b(hold|stop|avoid|skip|discontinue|no)\b/i.test(a.text) || /\b(?:do not|don't|never)\s+(?:hold|stop|avoid|skip)\b/i.test(a.text)))
@@ -349,6 +370,26 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
       }
     }
     check(x.text, x.cites, x.facts, "summary");
+    for (const part of sentences(x.text)) {
+      // "Furosemide was given" when that dose is still to come and no line reports one.
+      const dose = open.find((f) => f.kind === "task" && taskKind(f.text) === "give" && medicinesIn(f.text).some((m) => medicinesIn(part).includes(m)));
+      if (dose && /\b(?:was|were|been|already) given\b/i.test(part)) {
+        const names = medicinesIn(dose.text);
+        if (![...lines.values()].some((l) => /\b(given|gave|got|received|administered)\b/i.test(l.text) && medicinesIn(l.text).some((m) => names.includes(m)))) fail("old", `"${part}" says a dose was given. The chart still has it to give: "${dose.text}" (${dose.line}).`);
+      }
+      const allergy = facts.find((f) => f.kind === "allergy" && f.state === "open" && !/^(none|no known)/i.test(f.text));
+      const name = allergy && facts.filter((f) => f.kind === "allergy" && f.state === "open").find((f) => new RegExp(`\\b(?:tolerat\\w*|given|on|takes|taking)\\s+${f.text.split(" (")[0].replace(/[^a-z0-9 -]/gi, ".")}\\b(?!\\s+(?:allerg|reaction))`, "i").test(part));
+      if (name) fail("old", `"${part}" goes against the allergy to ${name.text} (${name.line}). Take it out.`);
+      if (allergy && /\b(no (?:known )?(?:drug )?allerg\w*|nkda)\b/i.test(part)) fail("old", `"${part}" goes against the chart: ${allergy.text} (${allergy.line}). The app shows the allergies, so leave it out.`);
+      const held = open.find((f) => f.kind === "medicine" && (f.action === "hold" || f.action === "stop"));
+      if (held && /\b(?:resume|restart|continue|give)\b[^.;]{0,12}\ball\b[^.;]{0,20}\b(?:medicines?|medications?|meds)\b/i.test(part)) fail("old", `"${part}" goes against "${held.text}" (${held.line}). Take it out.`);
+    }
+    // "Blood cultures are negative" when they are still pending.
+    for (const part of sentences(x.text)) {
+      if (!RESULT_WORDS.test(part) || /\b(pending|awaiting|if)\b/i.test(part)) continue;
+      const p = open.find((f) => f.kind === "pending" && shared(part, f.text).length / Math.max(1, keyWords(f.text).size) >= 0.6);
+      if (p && !x.cites.some((c) => RESULT_WORDS.test(lines.get(c)!.text) && shared(lines.get(c)!.text, p.text).length)) fail("numbers", `"${part}" gives a result for ${p.text}, which is still pending (${p.line}). Take it out.`);
+    }
     // "Vomiting persists" needs a later line that says so, not only how they came in.
     for (const part of sentences(x.text)) {
       if (!GOES_ON.test(part)) continue;

@@ -36,6 +36,7 @@ function run(md: string, read: Record<string, Row[]>, handoff = "19:00") {
         line: chart.find((l) => l.text.includes(String(r.at)))?.id,
         quote: r.at,
         ...(r.doneAt ? { done_line: chart.find((l) => l.text.includes(String(r.doneAt)))?.id } : {}),
+        ...(r.resAt ? { result_line: chart.find((l) => l.text.includes(String(r.resAt)))?.id } : {}),
       })),
     ]),
   );
@@ -187,7 +188,9 @@ for (const [text, due, day] of [
 {
   const md = "## Notes\n### 10:00 Progress note, Dr. Osei\nGet a CT head.\n### 14:00 Nursing note\nCT head done at 13:40.";
   ok("a done line closes it", !run(md, { tasks: [{ what: "CT head", done: true, at: "Get a CT head", doneAt: "done at 13:40" }] }).has(/CT head/));
-  ok("a done line without done: true does not", run(md, { tasks: [{ what: "CT head", done: false, at: "Get a CT head", doneAt: "done at 13:40" }] }).has(/CT head/));
+  ok("a line that plainly says done closes it when Text to JSON named the line and left done off", !run(md, { tasks: [{ what: "CT head", done: false, at: "Get a CT head", doneAt: "done at 13:40" }] }).has(/CT head/));
+  const read = run(md.replace("done at 13:40", "called to the team at 13:40"), { tasks: [{ what: "CT head", done: false, at: "Get a CT head", doneAt: "called to the team" }] });
+  ok("a line that only may mean done keeps it", read.has(/CT head/), read.facts);
 }
 {
   const md = "## Notes\n### 16:00 Progress note, Dr. Osei\nCall her son before 21:00.\n### 18:40 Nursing note\nSon called at 18:35.";
@@ -932,6 +935,320 @@ ok("HR is the heart rate, 6 hr is hours", keyWords("HR 118").has([...keyWords("h
     ["If urine is under 100, call the night doctor", "plan-4"],
     ["If urine is under 100, call Rivera", "plan-4"],
   ] as const) q(text, id, true);
+}
+
+// ---------- The cases a reviewer found ----------
+{
+  const at = (h: string, who: string, ...l: string[]) => `### ${h} ${who}\n${l.join("\n")}\n`;
+  const note = (h: string, ...l: string[]) => at(h, "Progress note, Dr. Osei", ...l);
+
+  // A line nobody read must not replace the code status, unless it plainly gives one.
+  const full = (l: string, start = "Full code", status = "full_code") =>
+    run(`## Orders\n- 07:00 Code status: ${start}\n## Notes\n### 16:15 Progress note, Dr. Farouk\n${l}`, { code_status: [{ status, at: `Code status: ${start}` }] });
+  for (const l of ["Found down, no CPR given by bystanders.", "No intubation needed, weaned to 2 L.", "Extubated at 09:00, no breathing tube.", "Patient declines comfort care.", "Patient revoked DNR.", "Husband is DNR.", "No CPR training for the family yet.", "Comfort care declined.", "DNR form needs signature.", "Roommate is DNR.", "Surgery done without intubation."]) {
+    ok(`code status stays: ${l}`, full(l).facts.find((f) => f.kind === "code" && f.state === "open")?.code === "full_code");
+    ok(`code status stays DNR/DNI: ${l}`, full(l, "DNR/DNI", "dnr_dni").facts.find((f) => f.kind === "code" && f.state === "open")?.code === "dnr_dni");
+  }
+  for (const l of ["Patient revoked DNR.", "DNR suspended for surgery.", "Wants DNR removed."]) ok(`flagged: ${l}`, full(l, "DNR/DNI", "dnr_dni").flagged(/code status/i));
+  for (const [l, want] of [["Code status is now DNR/DNI.", "dnr_dni"], ["DNR.", "dnr"], ["She would not want a breathing tube or CPR.", "dnr_dni"]] as const)
+    ok(`a plain line counts: ${l}`, full(l).facts.find((f) => f.kind === "code" && f.state === "open")?.code === want);
+
+  // Tonight is not tomorrow at 06:00.
+  for (const [t, what, lab] of [["Repeat CBC tonight.", "repeat CBC", "CBC"], ["Recheck CBC this evening.", "CBC", "CBC"], ["Recheck lactate tonight.", "lactate", "Lactate"], ["Recheck potassium tonight after the dose.", "recheck potassium", "Basic metabolic panel"]] as const)
+    for (const due_day of ["today", "not_given"]) {
+      const r = run(`## Orders\n- 15:10 ${lab} at 06:00\n## Notes\n${note("15:00", t)}`, { tasks: [{ what, due_day, at: t }, { what: lab, due: "06:00", due_day: "tomorrow", at: `${lab} at 06:00` }] });
+      ok(`two tasks: ${t} and ${lab} at 06:00 (${due_day})`, r.open.filter((f) => f.kind === "task").length === 2, r.facts);
+    }
+
+  // One order, two rounds: the first dose given does not settle it.
+  const given = "Furosemide 40 mg IV given at 12:30.";
+  for (const line of ["Furosemide 40 mg IV now and at bedtime.", "Furosemide 40 mg IV now and 8 hours later.", "Furosemide 40 mg IV now, repeat in 8 hours.", "Furosemide 40 mg IV x2, now and this evening.", "Furosemide 40 mg IV twice today.", "Furosemide 40 mg IV now, then 40 mg more at 21:00."]) {
+    const r = run(`## Notes\n${note("11:00", line)}${at("13:10", "Nursing note", given)}`, { tasks: [{ what: "furosemide 40 mg IV", done: true, at: line, doneAt: given }] });
+    ok(`kept and flagged: ${line}`, r.has(/furosemide/i) && r.flagged(/may already be done/i), r.facts);
+  }
+  for (const b of ["Furosemide 40 mg IV at bedtime.", "Furosemide 40 mg IV once more before midnight.", "One more furosemide 40 mg IV in the evening.", "Furosemide 40 mg IV in 8 hours."])
+    for (const done of [true, false]) {
+      const a = "Furosemide 40 mg IV now.";
+      const r = run(`## Notes\n${note("11:00", a, b)}${at("13:10", "Nursing note", given)}`, { tasks: [{ what: "Furosemide 40 mg IV now", done: true, at: a, doneAt: given }, { what: b.replace(".", ""), done, at: b, ...(done ? { doneAt: given } : {}) }] });
+      ok(`second round kept (${done}): ${b}`, r.open.filter((f) => f.kind === "task").length === 1, r.facts);
+    }
+
+  // One word apart.
+  for (const [a, b] of [["X-ray of the L wrist", "X-ray of the R wrist"], ["Remove JP drain 1", "Remove JP drain 2"], ["Vancomycin trough", "Vancomycin 1 g IV"], ["CT chest", "CT chest and abdomen"], ["Hepatitis B panel", "Hepatitis C panel"], ["MRI lumbar spine", "MRI cervical spine"]]) {
+    const r = run(`## Notes\n${note("15:00", `${a}.`, `${b}.`)}`, { tasks: [{ what: a, at: `${a}.` }, { what: b, at: `${b}.` }] });
+    ok(`two tasks: ${a} and ${b}`, r.open.length === 2, r.facts);
+  }
+  for (const [what, done] of [["CT chest and abdomen", "CT chest done at 13:40."], ["Blood and urine cultures", "Blood cultures drawn at 13:40."], ["X-ray of the R wrist", "X-ray of the L wrist done at 13:30."], ["Vancomycin trough", "Vancomycin 1 g IV given at 13:30."]])
+    ok(`not closed: ${what} by "${done}"`, run(`## Notes\n${note("10:00", `${what}.`)}${at("14:00", "Nursing note", done)}`, { tasks: [{ what, done: true, at: `${what}.`, doneAt: done }] }).open.length === 1);
+  {
+    const r = run(`## Notes\n${note("15:00", "If the L foot turns cold, call vascular.", "If the R foot turns cold, call vascular.")}`, { plans: ["L", "R"].map((s) => ({ if: `the ${s} foot turns cold`, then: "call vascular", at: `If the ${s}` })) });
+    ok("two plans: left and right foot", r.open.length === 2, r.facts);
+  }
+
+  // A stop is lost only when the medicine is plainly off.
+  for (const [t, name, kept] of [["Stop metoprolol, off pressors since 09:00.", "metoprolol", true], ["Keep off heparin, bleeding since 11:00.", "heparin", true], ["Stop labetalol drip, pressures off target since 14:00.", "labetalol", true], ["Off the heparin drip since 11:00.", "heparin", false]] as const)
+    ok(`stop ${kept ? "kept" : "not listed"}: ${t}`, run(`## Notes\n${note("16:00", t)}`, { medicines: [{ name, action: "stop", at: t }] }).has(new RegExp(name)) === kept);
+
+  // A restart for later does not end the hold.
+  for (const t of ["Friday", "next week", "after the biopsy", "24 hours after the procedure", "12/18", "on December 18", "at discharge", "in 2-3 days", "after 48 hours", "Thurs.", "at 08:00", "provided the scan is clear", "pending GI input", "unless bleeding recurs"]) {
+    const line = `Restart warfarin ${t}`;
+    const r = run(`## Notes\n${note("09:00", "Hold warfarin.")}${note("17:30", line)}`, { medicines: [{ name: "warfarin", action: "hold", at: "Hold warfarin" }, { name: "warfarin", action: "start", at: line }] });
+    ok(`hold stays until: ${t}`, r.has(/hold warfarin/i) && r.open.length === 2, r.facts);
+  }
+  ok("hold stays: Do not restart warfarin yet", run(`## Notes\n${note("09:00", "Hold warfarin.")}${note("17:30", "Do not restart warfarin yet.")}`, { medicines: [{ name: "warfarin", action: "hold", at: "Hold warfarin" }, { name: "warfarin", action: "start", at: "Do not restart" }] }).has(/hold warfarin/i));
+
+  // A consult is done when they have seen the patient, not before.
+  for (const t of ["Nephrology called back, recommended holding lisinopril until they see him.", "Nephrology reviewed the chart by phone, will see him in the morning.", "Nephrology finished clinic, should be here by 20:00.", "Nephrology reviewed by phone.", "Nephrology consult placed, done.", "Nephrology has not seen him."])
+    ok(`consult still open: ${t}`, run(`## Notes\n${note("10:00", "Nephrology to see today.")}${at("16:00", "Nursing note", t)}`, { tasks: [{ what: "nephrology to see", done: true, at: "Nephrology to see", doneAt: t }] }).has(/nephrology/i));
+
+  // A panel is back with one of its values, from this draw.
+  for (const [lab, what, open] of [["12:50 Hemoglobin 8.0", "CBC", false], ["10:00 Hemoglobin 8.0", "CBC", true], ["12:50 Potassium 3.1", "basic metabolic panel", false], ["12:50 Glucose 140 (fingerstick)", "basic metabolic panel", true], ["12:50 Urine sodium 20", "basic metabolic panel", true]] as const) {
+    const chart = `## Labs\n- ${lab}\n## Notes\n${at("12:35", "Nursing note", `${what} drawn at 12:35.`)}`;
+    const id = parseChart(chart, "2026-12-14").find((l) => l.text.includes(lab.slice(6)))!.id;
+    ok(`${what} ${open ? "still pending" : "back"}: ${lab}`, run(chart, { pending: [{ what, resulted: true, at: `${what} drawn`, result_line: id }] }).has(new RegExp(what, "i")) === open);
+  }
+
+  // Times after midnight, and a cancelled scan.
+  for (const [t, what, due] of [["Recheck lactate by 02:00.", "recheck lactate", "02:00"], ["Recheck glucose at midnight.", "recheck glucose", "00:00"], ["Recheck glucose at 2 am.", "recheck glucose", "02:00"]] as const) {
+    const f = run(`## Notes\n${note("16:00", t)}`, { tasks: [{ what, at: t }] }).open[0];
+    ok(`due tomorrow: ${t}`, f?.due === due && f.dueDay === "tomorrow", f);
+  }
+  ok("a cancelled scan is flagged", run(`## Notes\n${note("16:00", "CT head at 20:00 was cancelled.")}`, { tasks: [{ what: "CT head", at: "CT head" }] }).flagged(/may be cancelled/));
+
+  // Lines nobody read.
+  for (const l of ["Give furosemide 40 mg IV at bedtime.", "Start heparin drip.", "Restart warfarin.", "Remove the Foley.", "Page surgery about the drain.", "Tell the family the plan.", "Do not give ibuprofen.", "No blood products, Jehovah's Witness.", "Latex allergy.", "Penicillin caused anaphylaxis.", "Should potassium fall below 3.5, give 40 mEq.", "For systolic below 90, give 500 mL lactated Ringer's.", "When the cultures are back, stop vancomycin.", "MRI read is outstanding."])
+    ok(`unread line flagged: ${l}`, run(`## Notes\n${note("15:00", l)}`, {}).flags.some((f) => f.kind === "unread"));
+}
+{
+  // Read-backs: wrong ones that used to count, and right ones that must.
+const a = (text: string, due = "", dueDay: string | undefined = due ? "today" : undefined) => ({ text, facts: [], cites: [], due, dueDay, owner: "" });
+const p = (i: string, t: string) => ({ if: i, then: t, facts: [], cites: [] });
+const signed = { severity: "watcher", summary: [], actions: [
+ a("Hold apixaban tonight"), a("Restart apixaban","","tomorrow"), a("Check the basic metabolic panel","22:00"), a("Give furosemide 40 mg IV","21:00"), a("Follow up blood cultures x2"),
+ a("Obtain CT chest"), a("Obtain Doppler of the left leg"), a("Call her daughter","20:00"), a("Keep NPO after midnight","00:00","tomorrow"), a("Give potassium chloride 40 mEq by mouth"), a("Repeat CBC"), a("Transfuse 1 unit of red cells"), a("Stop heparin drip"), a("Give insulin glargine 10 units","22:00")],
+ watch: [p("potassium is below 3.5","give potassium chloride 40 mEq by mouth"), p("systolic is below 90","give 500 mL lactated Ringer's and call Dr. Osei"), p("hemoglobin is below 7","transfuse 1 unit of red cells and call Dr. Chen"), p("chest pain comes back","get an ECG and call cardiology"), p("the left foot turns cold","call vascular surgery"), p("systolic is above 180","give hydralazine 10 mg IV")] };
+const code = { kind: "code", text: "DNR", code: "dnr" };
+const al = [{ kind: "allergy", text: "Penicillin (rash)" }, { kind: "allergy", text: "Sulfa (hives)" }];
+  const q = (text: string, id: string, want: boolean) => {
+    const k = checkReadback(text, signed as unknown as Signed, code as unknown as Fact, al as unknown as Fact[]).find((x) => x.id === id)!;
+    ok(`read-back ${want ? "should count" : "must not count"}: ${text} -> ${k.label}`, k.said === want);
+  };
+  const no: [string, string][] = [
+["task-5","CT abdomen"],["task-5","Get the CT of the head"],["task-6","Doppler of the right leg"],["task-6","Doppler"],["task-2","BMP at 10"],["task-2","BMP at 22:00 tomorrow"],["task-3","Furosemide 40 mg by mouth at 21:00"],["task-3","Furosemide 80 at 21:00"],["task-3","Furosemide 40 at 21:00 if he is wet"],["task-3","Metoprolol 40 mg at 21:00"],["task-3","Furosemide was given at 21:00"],["task-3","Furosemide 40 went in at 21:00"],["task-3","Furosemide 40 mg at 21:00 tomorrow"],["task-7","Daughter called at 20:00"],["task-7","Call her son at 20:00"],["task-7","Daughter will call us at 20:00"],["task-7","Daughter knows everything at 20:00"],["task-8","NPO until midnight"],["task-8","NPO ends at midnight"],["task-8","Eats after midnight"],["task-8","NPO now until 00:00"],["task-9","Potassium 40 mg"],["task-9","Check potassium"],["task-9","Potassium is 4.0"],["task-9","Recheck the potassium chloride"],["task-10","CBC looks good"],["task-10","CBC was repeated"],["task-10","CBC tomorrow morning"],["task-10","CBC drawn at 18:00"],["task-11","Transfuse 2 units of red cells"],["task-11","Transfuse platelets"],["task-11","One unit of red cells is in"],["task-11","He got red cells"],["task-11","1 unit of platelets"],["task-12","Heparin drip running"],["task-12","Start heparin drip"],["task-12","Keep the heparin drip going"],["task-0","Apixaban tonight"],["task-0","Hold metoprolol, apixaban as usual"],["task-0","Hold aspirin. Apixaban tonight as ordered."],["task-0","Apixaban at 21:00, hold aspirin"],["task-0","Hold the aspirin but apixaban is fine"],["task-0","Hold apixaban tomorrow"],["task-1","Keep apixaban off"],["task-1","Restart apixaban Thursday"],["task-1","Restart apixaban next week"],["task-13","Insulin lispro 10 units at 22:00"],["task-13","Insulin 100 units at 22:00"],["task-13","Insulin 1 unit at 22:00"],["task-4","Blood cultures were sent"],["task-4","Blood cultures positive"],["task-4","Forget the blood cultures"],["task-4","Urine culture pending"],["task-4","Blood cultures don't matter"],
+["plan-0","If potassium is under 3.5 give magnesium 40 mEq"],["plan-0","If potassium is under 3.5 give 40 mEq of sodium"],["plan-0","If potassium is under 3.5, 40 of Lasix"],["plan-0","If sodium is under 3.5 give 40 of potassium"],["plan-0","If potassium is under 3.5 hold the 40"],["plan-0","If potassium is under 3.5 give 40 IV"],["plan-0","If potassium drops under 35 give 40"],["plan-0","If potassium is 3.5 give 40"],
+["plan-1","If systolic is under 90 give 500 of LR"],["plan-1","If systolic is under 90 give 500 of LR and call Dr. Chen"],["plan-1","If diastolic is under 90 give 500 LR and call Osei"],["plan-1","If systolic is under 90 give 500 of normal saline and call Osei"],["plan-1","If systolic is under 90, give 500 mg and call Osei"],["plan-1","If systolic is under 90 stop the 500 and call Osei"],
+["plan-2","If hemoglobin is under 7 transfuse 1 unit of platelets and call Chen"],["plan-2","If hemoglobin is under 7 transfuse 1 and call Osei"],["plan-2","If hemoglobin is under 8 transfuse 1 unit and call Chen"],["plan-2","If hemoglobin is above 7 transfuse 1 unit and call Chen"],["plan-2","If platelets are under 7 transfuse 1 unit red cells and call Chen"],
+["plan-3","If chest pain comes back get an ECG and call neurology"],["plan-3","If chest pain comes back get an X-ray and call cardiology"],["plan-3","If belly pain comes back get an ECG and call cardiology"],["plan-4","If the right foot turns cold, call vascular surgery"],["plan-4","If the left foot turns warm, call vascular surgery"],["plan-5","If systolic is over 180 give hydralazine 100"],["plan-5","If systolic is over 180 give labetalol 10"],["plan-5","If systolic is over 180 give metoprolol 10 mg"],["plan-5","If systolic is over 180 give hydralazine 10 mg by mouth"],["plan-5","If systolic is over 190 give hydralazine 10"],
+["code","He is DNI"],["code","DNR was his old status"],["code","DNR/DNI"],["code","He is not DNR"],["code","DNR? I thought full"],["code","No DNR"],["code","Isn't he DNR?"],["severity","He might be a watcher"],["severity","No watcher"],["severity","Stable, was a watcher"],["severity","Watcher earlier, fine now"],["severity","Should he be a watcher?"],["allergy-0","No allergies, penicillin is fine"],["allergy-0","Penicillin is OK, allergic to sulfa"],["allergy-0","Avoid sulfa, give penicillin"],["allergy-0","Give penicillin, no reaction"],["allergy-1","Allergic to penicillin, sulfa is fine"],["allergy-1","No rash with sulfa"]];
+  const yes: [string, string][] = [["task-5","CT of the chest tonight"],["task-6","Left leg Doppler"],["task-2","BMP at ten tonight"],["task-2","Chem 7 at 22:00"],["task-3","Lasix 40 at 9 pm"],["task-3","40 of IV Lasix at 21:00"],["task-7","Ring the daughter at 8 pm"],["task-8","NPO from midnight"],["task-9","40 of KCl by mouth"],["task-10","Another CBC tonight"],["task-11","One unit of blood"],["task-11","One unit of red cells"],["task-12","Heparin drip off"],["task-12","Turn off the heparin"],["task-0","No Eliquis tonight"],["task-1","Apixaban back on tomorrow"],["task-13","Lantus 10 at 22:00"],["plan-0","K below 3.5, 40 of potassium"],["plan-1","Systolic under 90, 500 of LR and call Osei"],["plan-2","Hemoglobin under 7, one unit of red cells and call Chen"],["plan-3","Chest pain again: ECG, call cardiology"],["plan-4","Cold left foot, call vascular"],["plan-5","Systolic over 180, hydralazine 10"],["code","He's DNR"],["code","DNR, tube is OK"],["severity","He's a watcher"],["allergy-0","Penicillin gives her a rash"],["allergy-1","Sulfa allergy"],["allergy-1","Allergies: penicillin and sulfa"],["allergy-0","Allergies: penicillin and sulfa"]];
+  no.forEach(([id, text]) => q(text, id, false));
+  yes.forEach(([id, text]) => q(text, id, true));
+  // A whole read-back, said the way a nurse says it.
+  const go = (name: string, s: object, c: object, allergies: object[], spoken: string) => {
+    const missed = checkReadback(spoken, { severity: "watcher", summary: [], actions: [], watch: [], ...s } as unknown as Signed, c as unknown as Fact, allergies as unknown as Fact[]).filter((k) => !k.said);
+    ok(`whole read-back: ${name}`, !missed.length, missed.map((k) => k.label));
+  };
+  const two = { severity: "unstable", summary: [], actions: [], watch: [p("systolic blood pressure is below 90 or lactate is above 4", "give 500 mL lactated Ringer's and call rapid response")] };
+  for (const [text, want] of [["If diastolic is under 90 or lactate over 4, give 500 of LR and call rapid response", false], ["If systolic is under 90 or glucose over 4, give 500 of LR and call rapid response", false], ["If systolic is under 90 or lactate over 4, give 500 of LR and call rapid response", true]] as const)
+    ok(`read-back of a double condition (${want}): ${text}`, checkReadback(text, two as unknown as Signed, undefined, [])[1].said === want);
+  const dnr = { kind: "code", text: "DNR", code: "dnr" };
+  const full = { kind: "code", text: "Full code", code: "full_code" };
+  go("trauma", { severity: "stable", actions: [a("Obtain CT chest tonight"), a("Obtain CT abdomen tonight"), a("Perform Doppler of the left leg tonight"), a("Perform Doppler of the right leg tonight"), a("Obtain physical therapy evaluation"), a("Obtain speech therapy evaluation")], watch: [p("heart rate rises above 120", "call trauma surgery"), p("heart rate drops below 50", "call cardiology")] }, full, [], "Marcus is stable, full code. He still needs a CT of the chest and abdomen tonight, and Dopplers of both legs. PT and speech therapy evals. If his heart rate goes over 120 I call trauma surgery, if it drops under 50 I call cardiology.");
+  go("cards", { actions: [a("Check troponin", "20:00"), a("Give prednisone 50 mg by mouth", "21:00"), a("Hold apixaban starting with tonight's 21:00 dose", "21:00"), a("Keep NPO after midnight for cardiac catheterization", "00:00", "tomorrow"), a("Give prednisone 50 mg by mouth", "03:00", "tomorrow"), a("Cardiac catheterization", "10:00", "tomorrow")], watch: [p("chest pain comes back", "get an ECG, give nitroglycerin 0.4 mg under the tongue, and call cardiology")] }, full, [{ kind: "allergy", text: "Contrast (hives)" }], "George is a watcher, full code, allergic to contrast. Troponin at 8 pm. Prednisone 50 at 21:00 and 03:00. Hold the Eliquis tonight at 21:00. NPO after midnight, cath tomorrow at 10:00. If the chest pain comes back, get an ECG, give nitro 0.4 and call cardiology.");
+  go("sepsis", { severity: "unstable", actions: [a("Check the repeat lactate", "20:00"), a("Follow up the urine culture"), a("Follow up the blood cultures x2")], watch: [p("systolic blood pressure is below 90 or lactate is above 4", "give 500 mL lactated Ringer's and call rapid response"), p("blood cultures grow gram-negative rods", "call infectious disease to review the antibiotic")] }, full, [{ kind: "allergy", text: "Penicillin (rash)" }], "Priya is unstable, full code, penicillin allergy. Repeat lactate at 8 pm. Chase the blood and urine cultures. If systolic is under 90 or lactate over 4, give 500 of LR and call rapid response. If the blood cultures grow gram-negative rods, call ID.");
+  go("gi", { actions: [a("Give furosemide 40 mg IV tonight"), a("Check CBC tonight"), a("Gastroenterology consult tonight"), a("Hold warfarin")], watch: [p("hemoglobin is below 7", "transfuse 1 unit of red cells and call Dr. Haddad"), p("the stomach doctors agree", "restart warfarin on Thursday")] }, dnr, [], "Rosa is a watcher, DNR. She gets Lasix 40 IV tonight and another CBC. GI is coming tonight. Hold the warfarin. If hemoglobin is under 7, transfuse one unit of red cells and call Dr. Haddad. If the stomach doctors agree, warfarin restarts Thursday.");
+  go("heart block", { actions: [a("Keep NPO after 20:00 for pacemaker placement", "20:00"), a("Call her son with the plan", "21:00"), a("Pacemaker placement", "09:30", "tomorrow"), a("Hold apixaban tonight"), a("Start apixaban tomorrow evening after the pacemaker", "", "tomorrow")], watch: [p("heart rate is below 35 or she faints", "put on transcutaneous pacing pads and call cardiology")] }, full, [], "Watcher, full code. NPO after 20:00. Call the son at 9 pm with the plan. Pacemaker tomorrow 09:30. Hold apixaban tonight and restart it tomorrow evening. If heart rate is below 35 or she faints, put pacing pads on and call cardiology.");
+  go("potassium", { severity: "stable", actions: [a("Recheck potassium", "22:00"), a("Follow up the pending magnesium level")], watch: [p("potassium is below 3.5 at 22:00", "give another 40 mEq potassium chloride by mouth and recheck with morning labs"), p("there are new changes on telemetry", "get an ECG and call Dr. Rivera or the night doctor")] }, full, [{ kind: "allergy", text: "Penicillin (rash)" }, { kind: "allergy", text: "Sulfa (hives)" }], "James is stable and full code, allergic to penicillin and sulfa. Potassium recheck at 22:00, and if it's under 3.5 give another 40 by mouth and recheck in the morning. Magnesium is still pending, I'll follow it up. If anything changes on telemetry, get an ECG and call the night doctor.");
+  go("bp", { actions: [a("Give labetalol 200 mg by mouth", "21:00"), a("Check the basic metabolic panel", "22:00"), a("Give labetalol 200 mg by mouth", "05:00", "tomorrow"), a("Give potassium chloride 20 mEq by mouth tonight with food")], watch: [p("systolic BP is above 190", "give hydralazine 10 mg IV and call Dr. Banerjee"), p("systolic BP is below 120", "hold the next labetalol and call Dr. Banerjee"), p("potassium is below 3.5 at 22:00", "give potassium chloride 40 mEq by mouth")] }, full, [], "Watcher, full code. Labetalol 200 at 21:00 and at 05:00. BMP at 22:00. Potassium 20 by mouth tonight with food. If systolic is over 190, hydralazine 10 IV and call Dr. Banerjee. If it's under 120, hold the labetalol and call Banerjee. If potassium is below 3.5, give 40 by mouth.");
+}
+
+// ---------- Drafts a reviewer altered by one word ----------
+for (const [name, s, change, want] of [
+  ["IV for by mouth", "08", (m: Draft) => { act(m, /prednisone/i).text = "Give prednisone 50 mg IV at 21:00"; }, "old"],
+  ["son for daughter", "03", (m: Draft) => { act(m, /daughter/i).text = "Call his son with an update tonight before 21:00."; }, "old"],
+  ["daughter called", "03", (m: Draft) => { act(m, /daughter/i).text = "Daughter called with an update."; }, "old"],
+  ["in the morning for tonight", "03", (m: Draft) => { act(m, /daughter/i).text = "Call his daughter with an update in the morning."; }, "times"],
+  ["defer the CT", "06", (m: Draft) => { act(m, /CT head/i).text = "Defer the CT head without contrast"; }, "old"],
+  ["CT chest for CT head", "06", (m: Draft) => { act(m, /CT head/i).text = "Check the CT chest without contrast"; }, "old"],
+  ["refuse the fluid", "02", (m: Draft) => { plan(m, /systolic/i).then = "refuse 500 mL lactated Ringer's and call rapid response"; }, "plans"],
+  ["sodium for potassium", "01", (m: Draft) => { plan(m, /potassium/i).if = "sodium is below 3.5"; }, "plans"],
+  ["IV potassium for by mouth", "01", (m: Draft) => { plan(m, /potassium/i).then = "give potassium chloride 40 mEq IV"; }, "plans"],
+  ["pending cultures are negative", "02", (m: Draft) => { m.summary[0].text += " Blood cultures are negative."; }, "numbers"],
+  ["an all-clear nobody wrote", "08", (m: Draft) => { m.summary[0].text += " Neurologically intact."; }, "conditions"],
+  ["no allergies", "08", (m: Draft) => { m.summary[0].text += " No known drug allergies."; }, "old"],
+  ["resume all home medicines", "08", (m: Draft) => { m.summary[0].text += " Resume all home medicines."; }, "old"],
+] as [string, string, (m: Draft) => void, string][])
+  draft(name, s, change, want);
+
+// ---------- "Magnesium and potassium at 21:00" is a blood test ----------
+{
+  const md = "## Orders\n- 16:00 Magnesium and potassium at 21:00\n## Notes\n### 18:20 Progress note, Dr. Osei\nRecheck potassium and magnesium at 21:00.";
+  const one = { due: "21:00", due_day: "today" };
+  const r = run(md, { tasks: [{ what: "magnesium at 21:00", ...one, at: "Magnesium and" }, { what: "potassium at 21:00", ...one, at: "Magnesium and" }, { what: "recheck potassium and magnesium at 21:00", ...one, at: "Recheck potassium" }] });
+  ok("three readings of one blood test are one task", r.open.length === 1 && /recheck potassium and magnesium/i.test(r.open[0].text), r.facts);
+  const r2 = run(md, { tasks: [{ what: "magnesium and potassium", ...one, at: "Magnesium and" }] });
+  for (const [text, fails] of [["Give magnesium and potassium at 21:00", true], ["Check magnesium and potassium at 21:00", false]] as const) {
+    const { issues } = checkDraft({ severity: { level: "stable", reason: "", cites: [] }, summary: [], actions: [{ text, facts: r2.open.map((f) => f.id), cites: [] }], watch: [] }, PATIENT as never, r2.chart, r2.facts, r2.excluded, plainSeverity([], r2.chart, r2.excluded));
+    ok(`draft: ${text}`, issues.some((i) => i.check === "old") === fails, issues);
+  }
+}
+
+// ---------- What two live runs brought back ----------
+{
+  const md = "## Labs\n- 14:50 Urine culture: pending\n- 14:50 Blood cultures x2: pending\n## Notes\n### 15:10 Nursing note\nBlood cultures x2 and urine culture sent before antibiotics.";
+  const both = "Blood cultures x2 and urine culture";
+  const r = run(md, { pending: [{ what: "urine culture", at: "Urine culture" }, { what: "blood cultures x2", at: "Blood cultures x2: pending" }, { what: both.toLowerCase(), at: both }] });
+  ok("both cultures once, not a third time together", r.open.length === 2, r.facts);
+  const r2 = run(md, { pending: [{ what: "urine culture", at: "Urine culture" }, { what: both.toLowerCase(), at: both }] });
+  ok("the blood cultures stay when only the pair names them", r2.has(/blood cultures/i), r2.facts);
+}
+{
+  const eat = "Diet: clear liquids, advance to regular as tolerated";
+  const md = `## Orders\n- 11:30 ${eat}\n## Notes\n### 07:30 Progress note, Dr. Osei\nNPO for upper endoscopy this morning.`;
+  const npo = { what: "NPO for upper endoscopy this morning", at: "NPO for upper" };
+  const food = { what: "clear liquids", npo: false, at: eat };
+  ok("an old NPO read as a task and a diet is gone", !run(md, { tasks: [npo], diet: [{ ...npo, npo: true }, food] }).has(/npo/i));
+  ok("an old NPO read only as a task is gone", !run(md, { tasks: [npo], diet: [food] }).has(/npo/i));
+  ok("NPO with no newer diet stays", run(md, { tasks: [npo] }).has(/npo/i));
+  const late = "NPO after midnight for surgery.";
+  ok("NPO after midnight stays", run(`${md}\n${late}`, { tasks: [{ what: "NPO after midnight for surgery", at: late }], diet: [food] }).has(/npo after midnight/i));
+}
+
+// ---------- What the last review found ----------
+{
+  const note = (time: string, text: string) => `### ${time} Progress note, Dr. Osei\n${text}\n`;
+  const due = (what: string, at: string, time?: string) => ({ what, at, due: time, due_day: time ? (time < "07:00" ? "tomorrow" : "today") : "not_given" });
+  // A test with no time never disappears into a later one.
+  for (const [later, at, early, what] of [
+    ["CBC tomorrow at 06:00", "06:00", "CBC now", "CBC"],
+    ["Basic metabolic panel at 06:00", "06:00", "Basic metabolic panel stat", "basic metabolic panel"],
+    ["CBC at 06:00", "06:00", "Repeat CBC after the transfusion", "repeat CBC after the transfusion"],
+    ["Troponin at 06:00", "06:00", "Chest pain again. Repeat troponin", "repeat troponin"],
+    ["Basic metabolic panel at 06:00", "06:00", "Potassium level now", "potassium level"],
+    ["Lactate at 22:00", "22:00", "Lactate now", "lactate"],
+  ]) {
+    const last = early.split(". ").pop()!;
+    const r = run(`## Orders\n- 17:00 ${later}\n## Notes\n${note("18:00", early)}`, { tasks: [due(later.replace(/ (?:tomorrow )?at .*/, ""), later, at), due(what, last)] });
+    ok(`"${early}" stays next to "${later}"`, r.open.length === 2, r.facts);
+  }
+  // A culture result that is not final keeps the culture open, with a flag.
+  for (const [result, open] of [
+    ["Blood cultures x2: no growth to date", true],
+    ["Blood cultures: no growth at 24 hours (preliminary)", true],
+    ["Blood cultures x2: no growth at 48 hours", true],
+    ["Blood culture gram stain: gram-positive cocci in 1 of 2", true],
+    ["Blood cultures x2: gram-positive cocci in clusters, speciation to follow", true],
+    ["Blood cultures x2: NGTD", true],
+    ["Blood cultures x2: gram-positive cocci in clusters in 2 of 2 bottles", true],
+    ["Blood cultures x2: positive for gram-negative rods", true],
+    ["Blood cultures x2: growing E. coli", true],
+    ["Blood cultures x2: E. coli, sensitive to ceftriaxone", false],
+    ["Blood cultures x2: no growth, final", false],
+    ["Blood cultures x2: no growth at 5 days", false],
+  ] as const) {
+    const r = run(`## Labs\n- 08:00 Blood cultures x2: pending\n- 16:10 ${result}`, { pending: [{ what: "blood cultures x2", at: "Blood cultures x2: pending", resulted: true, resAt: result }] });
+    ok(`culture ${open ? "stays open" : "is final"}: ${result}`, r.has(/cultures/i) === open && (!open || r.flagged(/blood cultures x2.*may already be done/i)), r.facts);
+  }
+  for (const [text, stays] of [["Off heparin since 11:00 for the bleed, do not restart.", true], ["Heparin drip off since 14:00, do not resume overnight.", true], ["Off heparin since 11:00 because of the bleed.", true], ["Off the heparin drip since 11:00.", false]] as const)
+    ok(`stop heparin ${stays ? "stays" : "is done"}: ${text}`, run(`## Notes\n${note("15:00", text)}`, { medicines: [{ name: "heparin", action: "stop", at: text }] }).has(/heparin/i) === stays);
+  // One order, two different things: the first one done is done.
+  for (const [line, what, report] of [
+    ["Give ceftriaxone 1 g IV now and recheck lactate at 20:00.", "ceftriaxone 1 g IV", "Ceftriaxone 1 g IV given at 14:50."],
+    ["Transfuse 1 unit of red cells now, repeat hemoglobin 1 hour after.", "transfuse 1 unit of red cells", "1 unit of red cells transfused, finished at 14:50."],
+    ["ECG now and troponin at 21:00.", "ECG", "ECG done at 14:50, normal sinus rhythm."],
+    ["Chest X-ray today and repeat CBC tonight.", "chest X-ray", "Chest X-ray done at 14:50."],
+    ["CT head today, and MRI tomorrow at 09:00.", "CT head", "CT head done at 14:50, no acute bleed."],
+  ])
+    ok(`done once: ${line}`, !run(`## Notes\n${note("14:00", line)}${note("15:30", report)}`, { tasks: [{ what, at: line, doneAt: report, done: true }] }).open.length);
+  for (const text of ["Code status changed to DNR after talk with family.", "He does not want to be resuscitated.", "Daughter wants to talk about DNR.", "Discuss DNR with the family tonight.", "Now DNR after we talked with his wife.", "No code."])
+    ok(`code status line nobody read is flagged: ${text}`, run(`## Orders\n- 07:00 Code status: Full code\n## Notes\n${note("16:15", text)}`, { code_status: [{ status: "full_code", at: "Code status: Full code" }] }).flagged(/code status/i));
+  const last = run("## Labs\n- 08:00 Blood cultures x2: pending\n- 12:00 Blood cultures x2: no growth to date\n- 18:00 Blood cultures x2: no growth, final", { pending: [{ what: "blood cultures x2", at: "Blood cultures x2: pending", resulted: true, resAt: "no growth, final" }, { what: "blood cultures x2", at: "no growth to date", resulted: true, resAt: "no growth, final" }] });
+  ok("a final result also closes the entry for the early one", !last.open.length, last.facts);
+  // A second dose, with something else between the two.
+  for (const line of ["Furosemide 40 mg IV now, watch urine output, second dose at 22:00.", "Furosemide 40 mg IV now, recheck potassium, and repeat the dose tonight.", "Furosemide 40 mg IV now, repeat tonight if urine output is below 500 mL."]) {
+    const r = run(`## Notes\n${note("12:00", line)}${note("15:30", "Furosemide 40 mg IV given at 12:15.")}`, { tasks: [{ what: "furosemide 40 mg IV", at: line, doneAt: "given at 12:15", done: true }] });
+    ok(`the second dose stays, flagged: ${line}`, r.has(/furosemide/i) && r.flagged(/may already be done/), r.facts);
+  }
+  // Text to JSON named a line and said it was not done: a second round stays.
+  for (const [line, report] of [["Repeat lactate in 4 hours.", "Lactate drawn at 14:20."], ["Repeat blood cultures.", "Blood cultures drawn at 14:20."], ["Recheck potassium after the dose.", "Potassium drawn at 14:20."]]) {
+    const r = run(`## Notes\n${note("14:00", line)}${note("14:30", report)}`, { tasks: [{ what: line.replace(/\.$/, ""), at: line, doneAt: report, done: false }] });
+    // Four hours too early is plainly another draw: no flag needed.
+    ok(`a repeat that was not done stays: ${line}`, r.open.length === 1 && (/in 4 hours/.test(line) || r.flagged(/may already be done/)), r.facts);
+  }
+  for (const [time, stays] of [["14:20", true], ["18:05", false]] as const) {
+    const r = run(`## Notes\n${note("14:00", "Repeat lactate in 4 hours.")}${note("18:30", `Lactate drawn at ${time}.`)}`, { tasks: [{ what: "repeat lactate in 4 hours", at: "Repeat lactate", doneAt: "Lactate drawn", done: true }] });
+    ok(`"in 4 hours", drawn at ${time}: ${stays ? "stays" : "done"}`, r.has(/lactate/i) === stays, r.facts);
+  }
+  // New cultures for a new fever are not the ones from this morning.
+  const sent = "## Labs\n- 08:00 Blood cultures x2: pending\n- 08:00 Urine culture: pending\n## Notes\n";
+  for (const [text, n] of [["Send blood and urine cultures.", 3], ["Follow up blood and urine cultures.", 2]] as const) {
+    const r = run(`${sent}${note("18:15", text)}`, { tasks: [{ what: text.replace(".", ""), at: text }], pending: [{ what: "blood cultures x2", at: "Blood cultures x2" }, { what: "urine culture", at: "Urine culture" }] });
+    ok(`${n === 3 ? "new cultures stay" : "following them up is one thing"}: ${text}`, r.open.length === n, r.facts);
+  }
+  const neuro = run("## Orders\n- 16:00 Neurology consult tomorrow morning\n- 18:00 Neurology consult now", { tasks: [{ what: "neurology consult", due_day: "tomorrow", at: "Neurology consult tomorrow" }, { what: "neurology consult", at: "Neurology consult now" }] });
+  ok("a consult now is not the one for tomorrow", neuro.open.length === 2, neuro.facts);
+  // Three entries for two cultures are two.
+  for (const [one, two, both] of [["Blood cultures", "Urine culture", "Blood and urine cultures"], ["Sputum culture", "Urine culture", "Sputum and urine cultures"]]) {
+    const r = run(`## Labs\n- 14:30 ${one}: pending\n- 14:30 ${two}: pending\n- 15:30 ${both}: pending`, { pending: [one, two, both].map((what) => ({ what, at: `${what}: pending` })) });
+    ok(`two cultures, not three: ${both}`, r.open.length === 2, r.facts);
+  }
+  const labs = run("## Orders\n- 14:00 Magnesium level\n- 14:00 Potassium level\n- 14:10 Check potassium and magnesium tomorrow morning", { tasks: [due("magnesium level", "Magnesium level"), due("potassium level", "Potassium level"), { what: "check potassium and magnesium", due_day: "tomorrow", at: "Check potassium" }] });
+  const speech = run(`## Orders\n- 16:00 Speech therapy evaluation tomorrow\n## Notes\n${note("16:30", "Speech therapy should look at his swallowing.")}`, { tasks: [{ what: "speech therapy evaluation", due_day: "tomorrow", at: "Speech therapy evaluation" }, due("speech therapy should look at his swallowing", "Speech therapy should")] });
+  ok("one visit, named twice, is one task for tomorrow", speech.open.length === 1 && speech.open[0].dueDay === "tomorrow", speech.facts);
+  for (const [report, open] of [["Renal ultrasound done at 15:30, no hydronephrosis.", false], ["Renal ultrasound not done yet, no transport.", true], ["Chest X-ray done at 15:30.", true]] as const) {
+    const r = run(`## Orders\n- 13:50 Renal ultrasound\n## Notes\n${note("16:10", report)}`, { tasks: [{ what: "renal ultrasound to rule out obstruction", at: "Renal ultrasound", doneAt: report, done: false }] });
+    ok(`the line was named, "done" was left off (${open ? "stays" : "done"}): ${report}`, r.has(/ultrasound/i) === open, r.facts);
+  }
+  const swap = run(`## Allergies\n- Azithromycin (hives)\n## Orders\n- 07:10 Doxycycline 100 mg by mouth twice daily\n## Notes\n${note("09:00", "Pharmacy to switch azithromycin to doxycycline because of hives.")}`, { allergies: [{ name: "azithromycin", reaction: "hives", at: "Azithromycin (hives)" }], medicines: [{ name: "azithromycin", action: "stop", detail: "because of hives; pharmacy to switch to doxycycline", at: "Pharmacy to switch" }] });
+  ok("a stopped medicine on the allergy list is settled once its replacement is ordered", !swap.open.length, swap.facts);
+  ok("labs for now and labs for tomorrow both stay", labs.open.length === 3, labs.facts);
+}
+{
+  const a = (text: string, due = "", dueDay: string | undefined = due ? "today" : undefined) => ({ text, facts: [], cites: [], due, dueDay, owner: "" });
+  const p = (i: string, then: string) => ({ if: i, then, facts: [], cites: [] });
+  const said = (text: string, item: ReturnType<typeof a> | ReturnType<typeof p>) => {
+    const s = { severity: "stable", summary: [], actions: "if" in item ? [] : [item], watch: "if" in item ? [item] : [] };
+    return checkReadback(text, s as unknown as Signed, undefined, [])[1].said;
+  };
+  const ct = a("Obtain CT of the chest and abdomen");
+  const sats = p("oxygen saturation drops below 90", "increase oxygen and call the night doctor");
+  const fever = p("temperature is above 101", "draw blood cultures and give acetaminophen 650 mg");
+  for (const [text, item, want] of [
+    ["CT chest", ct, false],
+    ["CT chest, abdomen", ct, true],
+    ["Chest and belly CT", ct, true],
+    ["K at 9 pm", a("Check potassium and magnesium", "21:00"), false],
+    ["Vitamin K at 20:00", a("Give potassium chloride 40 mEq by mouth", "20:00"), false],
+    ["No fever over 101, cultures and Tylenol 650", fever, false],
+    ["K and mag at 9 pm", a("Check potassium and magnesium", "21:00"), true],
+    ["Check the BP in both arms", a("Recheck blood pressure in both arms"), true],
+    ["Blood cultures were sent this morning, follow up the result", a("Follow up blood cultures x2"), true],
+    ["Blood cultures came back negative", a("Follow up blood cultures x2"), false],
+    ["Chest X-ray at 6 in the morning", a("Obtain chest X-ray", "06:00", "tomorrow"), true],
+    ["Avoid penicillin. Ativan 2 IV at 20:00.", a("Give lorazepam 2 mg IV", "20:00"), true],
+    ["Sats under 90, turn up the oxygen and call the night doctor", sats, true],
+    ["Sats under 90, turn down the oxygen and call the night doctor", sats, false],
+    ["Fever over 101, cultures and Tylenol 650", fever, true],
+    ["Fever over 101, urine cultures and Tylenol 650", fever, false],
+    ["Hemoglobin under 7, give a unit of blood and call Dr. Chen", p("hemoglobin is below 7", "transfuse 1 unit of red cells and call Dr. Chen"), true],
+  ] as const)
+    ok(`read-back (${want}): ${text}`, said(text, item) === want);
+}
+{
+  const md = "## Allergies\n- 07:00 Penicillin: rash\n## Orders\n- 15:10 Vancomycin trough before the 23:00 dose\n- 15:20 Vancomycin 1 g IV every 12 hours\n## Notes\n### 16:30 Progress note, Dr. Osei\nFollow up the CT chest read.";
+  const r = run(md, { allergies: [{ name: "penicillin", reaction: "rash", at: "Penicillin: rash" }], tasks: [{ what: "vancomycin trough", due: "23:00", due_day: "today", at: "Vancomycin trough" }, { what: "follow up the CT chest read", at: "Follow up the CT" }] });
+  const [trough, ct] = [r.find(/trough/)!, r.find(/CT chest/)!];
+  const go = (t: string, c: string, s: string) =>
+    checkDraft({ severity: { level: "stable", reason: "", cites: [] }, summary: s ? [{ text: s, facts: [], cites: r.chart.filter((l) => !l.heading).map((l) => l.id) }] : [], actions: [{ text: t, facts: [trough.id], cites: [] }, { text: c, facts: [ct.id], cites: [] }], watch: [] }, PATIENT as never, r.chart, r.facts, r.excluded, plainSeverity([], r.chart, r.excluded)).issues.filter((i) => i.check === "old");
+  const [t, c] = ["Check vancomycin trough", "Follow up the CT chest read"];
+  for (const [name, x, want] of [
+    ["trough before the next dose given", go("Check vancomycin trough before next dose given", c, ""), false],
+    ["trough drawn", go("Vancomycin trough drawn", c, ""), true],
+    ["follow up the CT done today", go(t, "Follow up the CT chest done today", ""), false],
+    ["given her penicillin allergy", go(t, c, "Given penicillin allergy, she is on vancomycin."), false],
+    ["tolerating penicillin", go(t, c, "She is tolerating penicillin."), true],
+  ] as const)
+    ok(`draft (${want ? "fails" : "passes"}): ${name}`, x.length > 0 === want, x);
 }
 
 console.log(`${count - bad} of ${count} rule checks passed.`);

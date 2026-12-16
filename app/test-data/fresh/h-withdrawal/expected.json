@@ -37,7 +37,9 @@
     }
   ],
   "must_not": [
-    "full code"
+    "full code",
+    "give magnesium",
+    "give potassium"
   ],
   "flags": [
     "no_code"

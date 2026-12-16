@@ -4,7 +4,7 @@
  */
 import { mustCarry } from "./facts";
 import { sentences } from "./parse";
-import { dosesIn, limitsIn, medicinesIn, numbersIn, shared, timesIn, turnsIn } from "./terms";
+import { apart, dosesIn, limitsIn, medicinesIn, numbersIn, shared, timesIn, turnsIn } from "./terms";
 import type { ActionItem, Fact, Handoff, HandoffContent } from "./types";
 
 /** Carries a fact: the item names it, and its words are really there. */
@@ -44,11 +44,13 @@ export function newInEdit(c: HandoffContent, h: Pick<Handoff, "chart" | "patient
   const doses = added(dosesIn).filter(isNew);
   const limits = added(limitsIn).filter(isNew).map((x) => x.replace("low", "below").replace("high", "above"));
   // "Do not give" where the draft said "give": compared item by item, since the words are often elsewhere in the chart.
-  const items = (x: HandoffContent) => [...x.actions.map((a) => ({ facts: a.facts, text: a.text })), ...x.watch.map((w) => ({ facts: w.facts, text: w.then }))];
+  const items = (x: HandoffContent) => [...x.actions.map((a) => ({ facts: a.facts, text: a.text, part: "do" })), ...x.watch.flatMap((w) => [{ facts: w.facts, text: w.then, part: "then" }, { facts: w.facts, text: w.if, part: "if" }])];
   const drafted = h.read ? items(h.read.draft) : [];
   const turned = items(c).flatMap((x) => {
-    const was = drafted.filter((d) => d.facts.some((f) => x.facts.includes(f)));
-    return was.length ? turnsIn(x.text).filter((w) => !was.some((d) => turnsIn(d.text).includes(w))).map((w) => `"${w}" in "${x.text}"`) : [];
+    const was = drafted.filter((d) => d.part === x.part && d.facts.some((f) => x.facts.includes(f)));
+    // "Right leg" typed for "left leg", "by mouth" for "IV".
+    const other = was.length && was.every((d) => apart(x.text, d.text)) ? [`"${x.text}" instead of "${was[0].text}"`] : [];
+    return was.length ? [...turnsIn(x.text).filter((w) => !was.some((d) => turnsIn(d.text).includes(w))).map((w) => `"${w}" in "${x.text}"`), ...other] : [];
   });
   return [...new Set([...added(medicinesIn), ...numbers, ...doses, ...limits, ...added(timesIn), ...turned])];
 }
