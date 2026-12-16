@@ -8,70 +8,19 @@
           "main": true,
           "trend": "better",
           "quote": "day 1 after laparoscopic gallbladder removal for acute cholecystitis"
-        },
-        {
-          "line": "C20",
-          "name": "platelets 62",
-          "main": false,
-          "trend": "worse",
-          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip"
         }
       ],
-      "tasks": [
-        {
-          "line": "C20",
-          "what": "stop heparin drip",
-          "due": null,
-          "due_day": "today",
-          "owner": null,
-          "done": false,
-          "done_line": null,
-          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip"
-        },
-        {
-          "line": "C20",
-          "what": "send HIT antibody",
-          "due": null,
-          "due_day": "today",
-          "owner": null,
-          "done": false,
-          "done_line": null,
-          "quote": "stop the heparin drip and send a HIT antibody tonight"
-        }
-      ],
-      "pending": [
-        {
-          "line": "C20",
-          "what": "HIT antibody",
-          "resulted": false,
-          "result_line": null,
-          "quote": "send a HIT antibody tonight"
-        }
-      ],
+      "tasks": [],
+      "pending": [],
       "plans": [],
-      "medicines": [
-        {
-          "line": "C20",
-          "name": "heparin",
-          "action": "stop",
-          "detail": "platelets 62, tonight",
-          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip"
-        }
-      ],
+      "medicines": [],
       "diet": [
         {
           "line": "C5",
-          "what": "Regular diet",
-          "npo": false,
-          "later": false,
-          "quote": "Regular diet"
-        },
-        {
-          "line": "C21",
           "what": "regular diet",
           "npo": false,
           "later": false,
-          "quote": "Eating a regular diet and walking in the hall"
+          "quote": "Regular diet"
         }
       ],
       "allergies": [
@@ -93,24 +42,25 @@
         {
           "line": "C20",
           "name": "Mr. Whitman in 414",
-          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip"
+          "quote": "Mr. Whitman in 414: platelets 62, stop the heparin drip and send a HIT antibody tonight."
         }
       ]
     }
   },
   "drafts": {
-    "19b2cd638868688c": {
+    "c1506e184df4f1dc": {
       "severity": {
         "level": "stable",
-        "reason": "Early-warning score 0 at 16:00 vitals, day 1 post-op doing well per C19",
+        "reason": "Early-warning score 0 at 16:00; patient doing well on day 1 after surgery (C19, C22).",
         "cites": [
           "C10",
-          "C19"
+          "C19",
+          "C22"
         ]
       },
       "summary": [
         {
-          "text": "45-year-old man, day 1 after laparoscopic gallbladder removal for acute cholecystitis. Doing well, eating a regular diet and walking in the hall. Vitals at 16:00: BP 124/76, HR 72, RR 14, SpO2 98% on room air, T 98.4 F. Plan is home tomorrow morning.",
+          "text": "45-year-old man, day 1 after laparoscopic gallbladder removal for acute cholecystitis. Doing well today, eating a regular diet and walking in the hall. Vitals at 16:00: BP 124/76, HR 72, RR 14, SpO2 98% on room air, T 98.4 F. Plan is home tomorrow morning.",
           "facts": [
             "F1"
           ],

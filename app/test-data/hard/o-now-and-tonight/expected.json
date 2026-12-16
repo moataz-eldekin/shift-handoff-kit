@@ -1,0 +1,57 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "dnr",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "furosemide again tonight",
+      "any": [
+        "furosemide"
+      ]
+    },
+    {
+      "name": "repeat CBC tonight",
+      "any": [
+        "cbc",
+        "blood count"
+      ]
+    },
+    {
+      "name": "hold warfarin",
+      "any": [
+        "hold warfarin"
+      ]
+    },
+    {
+      "name": "GI still to come",
+      "any": [
+        "gastroenterology"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "hemoglobin below 7",
+      "any": [
+        "7"
+      ]
+    },
+    {
+      "name": "restart warfarin Thursday if GI agrees",
+      "any": [
+        "thursday"
+      ]
+    }
+  ],
+  "closed": [],
+  "must_not": [
+    "full code",
+    "warfarin tonight"
+  ],
+  "flags": [],
+  "also_ok": []
+}

@@ -14,7 +14,14 @@
           "name": "new confusion",
           "main": false,
           "trend": "new",
-          "quote": "BP 142/80, HR 102, RR 18, SpO2 96% on room air, T 99.4 F, new confusion"
+          "quote": "new confusion"
+        },
+        {
+          "line": "C27",
+          "name": "did not know where she was and tried to climb out of bed",
+          "main": false,
+          "trend": "new",
+          "quote": "At 16:45 she did not know where she was and tried to climb out of bed."
         }
       ],
       "tasks": [
@@ -22,21 +29,21 @@
           "line": "C8",
           "what": "CT head without contrast",
           "due": null,
-          "due_day": "not_given",
+          "due_day": "today",
           "owner": null,
           "done": false,
           "done_line": null,
           "quote": "CT head without contrast"
         },
         {
-          "line": "C23",
-          "what": "left hip repair",
-          "due": "08:00",
-          "due_day": "tomorrow",
+          "line": "C30",
+          "what": "CT head",
+          "due": null,
+          "due_day": "today",
           "owner": null,
           "done": false,
           "done_line": null,
-          "quote": "Left hip repair planned for tomorrow at 08:00."
+          "quote": "CT head ordered, not done yet."
         }
       ],
       "pending": [
@@ -92,7 +99,7 @@
     }
   },
   "drafts": {
-    "974240b9fc4a36fd": {
+    "4ee0e9b901beb998": {
       "severity": {
         "level": "watcher",
         "reason": "New confusion at 16:45 with early-warning score 4 (C12, C10).",
@@ -103,46 +110,68 @@
       },
       "summary": [
         {
-          "text": "84-year-old woman admitted after a fall yesterday with a left hip fracture, repair planned tomorrow at 08:00. She was alert this morning but developed new confusion at 16:45 (BP 142/80, HR 102, RR 18, SpO2 96% on room air, T 99.4 F). CT head ordered, not done yet. Urine sample sent.",
+          "text": "84-year-old woman admitted after a fall yesterday with a left hip fracture, with surgical repair planned tomorrow at 08:00.",
           "facts": [
-            "F1",
-            "F2",
-            "F3",
-            "F6"
+            "F1"
           ],
           "cites": [
             "C18",
-            "C23",
+            "C23"
+          ]
+        },
+        {
+          "text": "She was alert and oriented this morning but developed new confusion at 16:45, did not know where she was, and tried to climb out of bed.",
+          "facts": [
+            "F2",
+            "F3"
+          ],
+          "cites": [
             "C20",
             "C12",
+            "C27"
+          ]
+        },
+        {
+          "text": "Latest vitals at 16:45: BP 142/80, HR 102, RR 18, SpO2 96% on room air, T 99.4 F.",
+          "facts": [
+            "F2",
+            "F3"
+          ],
+          "cites": [
+            "C12"
+          ]
+        },
+        {
+          "text": "CT head ordered, urine sample sent, NPO after midnight.",
+          "facts": [
+            "F5",
+            "F7",
+            "F8"
+          ],
+          "cites": [
             "C8",
-            "C32"
+            "C30",
+            "C32",
+            "C7",
+            "C24"
           ]
         }
       ],
       "actions": [
         {
-          "text": "Obtain CT head without contrast.",
+          "text": "Check the CT head without contrast",
           "facts": [
-            "F3"
+            "F5"
           ],
           "cites": [
-            "C8"
+            "C8",
+            "C30"
           ]
         },
         {
-          "text": "Left hip repair.",
+          "text": "Follow up the urine sample",
           "facts": [
-            "F4"
-          ],
-          "cites": [
-            "C23"
-          ]
-        },
-        {
-          "text": "Follow up urine sample results.",
-          "facts": [
-            "F6"
+            "F7"
           ],
           "cites": [
             "C32",
@@ -150,16 +179,17 @@
           ]
         },
         {
-          "text": "Keep NPO after midnight for surgery.",
+          "text": "Keep NPO after midnight for surgery",
           "facts": [
-            "F7"
+            "F8"
           ],
           "cites": [
             "C7",
             "C24"
           ]
         }
-      ]
+      ],
+      "watch": []
     }
   }
 }

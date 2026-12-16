@@ -12,6 +12,16 @@ const GENERIC = new Set((terms as { generic: string[] }).generic);
 const MEDS = medicines as { generic: Record<string, string[]>; endings: string[] };
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const BRANDS = Object.entries(MEDS.generic)
+  .flatMap(([generic, brands]) => brands.map((b) => [b, generic] as const))
+  .sort((a, b) => b[0].length - a[0].length)
+  .map(([b, generic]) => [new RegExp(`(?<![a-z0-9])${esc(b)}(?![a-z0-9])`, "gi"), generic] as const);
+
+/** Brand and short names as the generic name: "Eliquis" -> "apixaban", "PCN" -> "penicillin". */
+export function genericNames(text: string): string {
+  return BRANDS.reduce((t, [re, generic]) => t.replace(re, generic), text);
+}
 const ALIASES: Array<[RegExp, string]> = Object.entries(SAME)
   .flatMap(([canon, list]) => list.map((a) => [a.toLowerCase(), canon] as [string, string]))
   .sort((a, b) => b[0].length - a[0].length)
@@ -26,7 +36,9 @@ function stem(w: string): string {
 
 /** The meaning-carrying words of a text, stemmed, synonyms mapped. Numbers are left out: see numbersIn. */
 export function keyWords(text: string): Set<string> {
-  let t = ` ${text.toLowerCase().replace(/[’']/g, "'")} `;
+  let t = ` ${genericNames(text).toLowerCase().replace(/[’']/g, "'")} `
+    // "in 6 hr" is hours, "HR 118" is the heart rate.
+    .replace(/(\d)\s*hrs?\b/g, "$1 hours");
   for (const [re, canon] of ALIASES) t = t.replace(re, canon);
   const out = new Set<string>();
   for (const w of t.split(/[^a-z0-9']+/)) {
@@ -44,6 +56,12 @@ export function coveredByPanel(task: string, panel: string): boolean {
   const t = keyWords(task);
   const p = keyWords(panel);
   return t.size > 0 && !["call", "give"].includes(taskKind(task)) && PANELS.some(([name, parts]) => [...keyWords(name)].some((n) => p.has(n)) && [...t].every((w) => parts.has(w) || p.has(w)));
+}
+
+/** "Hemoglobin 8.0" is the result of a pending "CBC". */
+export function resultOfPanel(lab: string, panel: string): boolean {
+  const p = keyWords(panel);
+  return PANELS.some(([name, parts]) => [...keyWords(name)].some((n) => p.has(n)) && [...keyWords(lab)].some((w) => parts.has(w)));
 }
 
 const CONDITIONS = (terms as { conditions: string[][] }).conditions.map((row) => new RegExp(`(?<![a-z])(?:${row.map(esc).join("|")})(?![a-z])`, "i"));
@@ -65,6 +83,29 @@ export function unnamedCare(text: string, source: string): string[] {
     const m = text.match(re);
     return m && !re.test(source) ? [m[0]] : [];
   });
+}
+
+const APART = (terms as { apart: string[][] }).apart.map((row) => row.map((choice) => word(choice.split("|"))));
+
+/** Each names a different one of two choices: left and right, chest and abdomen, IV and by mouth, drops and rises. */
+export function apart(a: string, b: string): boolean {
+  return APART.some((row) => {
+    const [ka, kb] = [a, b].map((t) => row.flatMap((re, i) => (re.test(t) ? [i] : [])));
+    return ka.length > 0 && kb.length > 0 && !ka.some((i) => kb.includes(i));
+  });
+}
+
+/** Words that differ between two wordings of the same thing and change nothing. */
+const LOOSE = new Set((terms as { loose: string[] }).loose.flatMap((w) => [...keyWords(w)]));
+
+/**
+ * Two entries may become one: one of them says nothing the other lacks. "CBC" and "repeat CBC in the evening" may;
+ * "CT chest" and "CT abdomen" each name something the other does not, so both stay.
+ */
+export function mayMerge(a: string, b: string): boolean {
+  if (apart(a, b)) return false;
+  const [ka, kb] = [a, b].map((t) => [...keyWords(t)].filter((w) => !LOOSE.has(w)));
+  return ka.every((w) => kb.includes(w)) || kb.every((w) => ka.includes(w));
 }
 
 /** The words two texts share. */
@@ -119,13 +160,20 @@ export function sameFigures(a: string, b: string): boolean {
 /** "Do not", "never", "no need to": the sentence says the opposite of what its words name. */
 export const NEGATED = /\b(do not|don't|dont|does not|doesn't|never|no need|not needed|not necessary|not|without|nothing|avoid)\b/i;
 
+/** Turns what follows round: "hold", "skip", "cancel", "stop holding", "no longer". */
+const TURNS = /\b(hold|holding|skip|cancel|stop|stopping|avoid|no longer|do not|don't|dont|never|omit|withhold|discontinue)\b/gi;
+export const turnsIn = (t: string) => [...new Set([...t.matchAll(TURNS)].map((m) => m[1].toLowerCase().replace(/^don'?t$/, "do not").replace(/^(hold|stop)ing$|^(stop)ping$/, (_, a, b) => a ?? b)))];
+
 /**
- * A task may close another one only when little is lost: "CBC" and "repeat complete blood count", but not "CBC"
- * and "call her daughter after the blood count". When in doubt both stay: twice on the list beats gone.
+ * A task may stand for another one only when nothing is lost: "CBC" and "repeat complete blood count", but not "CBC"
+ * and "call her daughter after the blood count", or "CT chest" and "CT abdomen". When in doubt both stay: twice on
+ * the list beats gone.
  */
-export function sameTask(a: string, b: string): boolean {
+export function sameTask(one: string, two: string): boolean {
+  // Why a test is done is not which test it is: "renal ultrasound to rule out obstruction".
+  const [a, b] = [one, two].map((t) => t.replace(/\s+(?:to (?:rule out|look for|check for|evaluate for)|because(?: of)?)\b.*$/i, ""));
   const [ka, kb] = [taskKind(a), taskKind(b)];
-  if ((ka === "call") !== (kb === "call") || !sameThing(a, b)) return false;
+  if ((ka === "call") !== (kb === "call") || !sameThing(a, b) || !mayMerge(a, b)) return false;
   if (ka === "give" || kb === "give") {
     // A dose is never the same as a level. Two doses are the same only with the same amount.
     if (ka === "check" || kb === "check") return false;

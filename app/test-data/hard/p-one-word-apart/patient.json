@@ -1,0 +1,13 @@
+{
+  "title": "Car crash, a day of scans",
+  "tests": "Orders that differ by one word: chest and abdomen, left and right, physical and speech therapy, heart rate drops and rises",
+  "patient": {
+    "name": "Marcus Bell",
+    "age": 38,
+    "sex": "male",
+    "room": "531",
+    "reason": "Car crash with rib fractures"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

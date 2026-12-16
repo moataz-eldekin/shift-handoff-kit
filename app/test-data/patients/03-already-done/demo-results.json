@@ -14,14 +14,14 @@
           "name": "retains carbon dioxide",
           "main": false,
           "trend": "same",
-          "quote": "Retains carbon dioxide, so keep SpO2 88 to 92%"
+          "quote": "Retains carbon dioxide, so keep SpO2 88 to 92%."
         },
         {
-          "line": "C30",
-          "name": "hyperinflation, no pneumonia",
-          "main": false,
-          "trend": "same",
-          "quote": "Chest X-ray shows hyperinflation, no pneumonia"
+          "line": "C28",
+          "name": "severe COPD with a flare",
+          "main": true,
+          "trend": "better",
+          "quote": "Looks better."
         }
       ],
       "tasks": [
@@ -37,17 +37,17 @@
         },
         {
           "line": "C22",
-          "what": "repeat arterial blood gas at 14:00",
+          "what": "repeat arterial blood gas",
           "due": "14:00",
           "due_day": "today",
           "owner": null,
           "done": true,
           "done_line": "C24",
-          "quote": "repeat arterial blood gas at 14:00, pharmacy to switch azithromycin to doxycycline"
+          "quote": "repeat arterial blood gas at 14:00"
         },
         {
           "line": "C22",
-          "what": "pharmacy to switch azithromycin to doxycycline because of hives",
+          "what": "pharmacy to switch azithromycin to doxycycline",
           "due": null,
           "due_day": "not_given",
           "owner": "pharmacy",
@@ -63,7 +63,7 @@
           "owner": null,
           "done": true,
           "done_line": "C25",
-          "quote": "chest X-ray today, call his daughter with an update"
+          "quote": "chest X-ray today"
         },
         {
           "line": "C22",
@@ -73,11 +73,11 @@
           "owner": null,
           "done": false,
           "done_line": null,
-          "quote": "chest X-ray today, call his daughter with an update"
+          "quote": "call his daughter with an update"
         },
         {
           "line": "C32",
-          "what": "call his daughter tonight before 21:00",
+          "what": "call his daughter",
           "due": "21:00",
           "due_day": "today",
           "owner": null,
@@ -92,22 +92,15 @@
           "line": "C31",
           "if": "he gets drowsy or his breathing rate goes above 28",
           "then": "get an arterial blood gas and call respiratory therapy to start BiPAP",
-          "quote": "If he gets drowsy or his breathing rate goes above 28, get an arterial blood gas and call respiratory therapy to start BiPAP"
+          "quote": "If he gets drowsy or his breathing rate goes above 28, get an arterial blood gas and call respiratory therapy to start BiPAP."
         }
       ],
       "medicines": [
         {
           "line": "C22",
-          "name": "azithromycin",
-          "action": "stop",
-          "detail": "because of hives",
-          "quote": "pharmacy to switch azithromycin to doxycycline because of hives"
-        },
-        {
-          "line": "C22",
           "name": "doxycycline",
           "action": "start",
-          "detail": "because of hives",
+          "detail": "switch from azithromycin because of hives",
           "quote": "pharmacy to switch azithromycin to doxycycline because of hives"
         }
       ],
@@ -131,20 +124,21 @@
     }
   },
   "drafts": {
-    "a915eb29fd14e31d": {
+    "638310c8076aeae5": {
       "severity": {
         "level": "stable",
-        "reason": "Early-warning score 3 at 17:00; vitals improving and Dr. Rivera notes he looks better (C28).",
+        "reason": "Vitals improving over the day, ABG improved, and Dr. Rivera notes he looks better (C28, C29, C13).",
         "cites": [
-          "C13",
-          "C28"
+          "C28",
+          "C29",
+          "C13"
         ]
       },
       "summary": [
         {
-          "text": "66-year-old man with severe COPD admitted with a flare. He looks better today; repeat ABG at 14:05 improved to pH 7.37, pCO2 50. Latest vitals at 17:00: BP 138/80, HR 96, RR 20, SpO2 90% on 2 L, T 98.6 F, alert.",
+          "text": "66-year-old man admitted with severe COPD with a flare. He looks better today; ABG improved (pH 7.37, pCO2 50 at 14:20). Latest vitals at 17:00: BP 138/80, HR 96, RR 20, SpO2 90% on 2 L, T 98.6 F, alert.",
           "facts": [
-            "F1"
+            "F3"
           ],
           "cites": [
             "C20",
@@ -157,7 +151,7 @@
       ],
       "actions": [
         {
-          "text": "Call his daughter tonight before 21:00.",
+          "text": "Call his daughter with an update tonight before 21:00.",
           "facts": [
             "F9"
           ],

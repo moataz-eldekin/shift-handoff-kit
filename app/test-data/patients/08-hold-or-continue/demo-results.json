@@ -4,9 +4,16 @@
       "problems": [
         {
           "line": "C19",
-          "name": "chest pressure and a rising troponin (NSTEMI)",
+          "name": "chest pressure",
           "main": true,
-          "trend": "same",
+          "trend": "better",
+          "quote": "admitted with chest pressure and a rising troponin (NSTEMI)."
+        },
+        {
+          "line": "C19",
+          "name": "rising troponin (NSTEMI)",
+          "main": true,
+          "trend": "worse",
           "quote": "admitted with chest pressure and a rising troponin (NSTEMI)."
         },
         {
@@ -15,20 +22,6 @@
           "main": false,
           "trend": "same",
           "quote": "70-year-old man with atrial fibrillation, admitted with chest pressure"
-        },
-        {
-          "line": "C20",
-          "name": "No chest pain since arrival",
-          "main": false,
-          "trend": "better",
-          "quote": "No chest pain since arrival."
-        },
-        {
-          "line": "C24",
-          "name": "NSTEMI",
-          "main": true,
-          "trend": "same",
-          "quote": "NSTEMI."
         }
       ],
       "tasks": [
@@ -44,13 +37,23 @@
         },
         {
           "line": "C22",
-          "what": "cardiology consult",
+          "what": "cardiology consult to see today",
           "due": null,
           "due_day": "today",
-          "owner": null,
+          "owner": "cardiology",
           "done": true,
           "done_line": "C24",
           "quote": "Cardiology to see today."
+        },
+        {
+          "line": "C25",
+          "what": "cardiac catheterization at 10:00",
+          "due": "10:00",
+          "due_day": "tomorrow",
+          "owner": null,
+          "done": false,
+          "done_line": null,
+          "quote": "Cardiac catheterization tomorrow at 10:00."
         },
         {
           "line": "C27",
@@ -80,17 +83,7 @@
           "owner": null,
           "done": false,
           "done_line": null,
-          "quote": "Troponin at 20:00."
-        },
-        {
-          "line": "C25",
-          "what": "cardiac catheterization at 10:00",
-          "due": "10:00",
-          "due_day": "tomorrow",
-          "owner": null,
-          "done": false,
-          "done_line": null,
-          "quote": "Cardiac catheterization tomorrow at 10:00."
+          "quote": "Troponin at 20:00"
         }
       ],
       "pending": [],
@@ -160,33 +153,46 @@
     }
   },
   "drafts": {
-    "d5fc74ddcf699829": {
+    "c33f84169a1dbdea": {
       "severity": {
-        "level": "stable",
-        "reason": "Early-warning score 0 at 16:00; no chest pain since arrival (C20).",
+        "level": "watcher",
+        "reason": "NSTEMI with rising troponin (C19, C15) pending cardiac catheterization tomorrow (C25).",
         "cites": [
-          "C12",
-          "C20"
+          "C19",
+          "C15",
+          "C25"
         ]
       },
       "summary": [
         {
-          "text": "70-year-old man admitted with NSTEMI, atrial fibrillation, and chest pressure. No chest pain since arrival. Troponin 0.61 ng/mL at 12:00. Cardiac catheterization planned for tomorrow at 10:00. Vitals at 16:00: BP 134/78, HR 76, RR 16, SpO2 97% on room air, T 98.2 F.",
+          "text": "70-year-old man admitted with chest pressure and rising troponin (NSTEMI). No chest pain since arrival. Latest troponin 0.61 ng/mL at 12:00. BP 134/78, HR 76, RR 16, SpO2 97%, T 98.2 F at 16:00. Cardiac catheterization scheduled for 10:00.",
           "facts": [
-            "F4"
+            "F1",
+            "F2",
+            "F6",
+            "F15"
           ],
           "cites": [
             "C19",
             "C20",
             "C15",
-            "C25",
-            "C12"
+            "C12",
+            "C25"
           ]
         }
       ],
       "actions": [
         {
-          "text": "Give prednisone 50 mg by mouth at 21:00.",
+          "text": "Cardiac catheterization at 10:00",
+          "facts": [
+            "F6"
+          ],
+          "cites": [
+            "C25"
+          ]
+        },
+        {
+          "text": "Give prednisone 50 mg by mouth at 21:00",
           "facts": [
             "F7"
           ],
@@ -195,7 +201,7 @@
           ]
         },
         {
-          "text": "Give prednisone 50 mg by mouth at 03:00.",
+          "text": "Give prednisone 50 mg by mouth at 03:00",
           "facts": [
             "F8"
           ],
@@ -204,7 +210,7 @@
           ]
         },
         {
-          "text": "Check troponin at 20:00.",
+          "text": "Check troponin at 20:00",
           "facts": [
             "F9"
           ],
@@ -214,27 +220,18 @@
           ]
         },
         {
-          "text": "Cardiac catheterization at 10:00.",
+          "text": "Hold apixaban starting with tonight's 21:00 dose",
           "facts": [
-            "F10"
-          ],
-          "cites": [
-            "C25"
-          ]
-        },
-        {
-          "text": "Hold apixaban starting with tonight's 21:00 dose.",
-          "facts": [
-            "F15"
+            "F14"
           ],
           "cites": [
             "C26"
           ]
         },
         {
-          "text": "Keep NPO after midnight for cardiac catheterization.",
+          "text": "Keep NPO after midnight for cardiac catheterization",
           "facts": [
-            "F16"
+            "F15"
           ],
           "cites": [
             "C9"
@@ -244,9 +241,9 @@
       "watch": [
         {
           "if": "chest pain comes back",
-          "then": "get an ECG, give nitroglycerin 0.4 mg under the tongue, and call cardiology.",
+          "then": "get an ECG, give nitroglycerin 0.4 mg under the tongue, and call cardiology",
           "facts": [
-            "F11"
+            "F10"
           ],
           "cites": [
             "C29"

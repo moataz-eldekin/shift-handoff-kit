@@ -4,7 +4,7 @@
  */
 import { mustCarry } from "./facts";
 import { sentences } from "./parse";
-import { dosesIn, limitsIn, medicinesIn, numbersIn, shared, timesIn } from "./terms";
+import { dosesIn, limitsIn, medicinesIn, numbersIn, shared, timesIn, turnsIn } from "./terms";
 import type { ActionItem, Fact, Handoff, HandoffContent } from "./types";
 
 /** Carries a fact: the item names it, and its words are really there. */
@@ -43,7 +43,14 @@ export function newInEdit(c: HandoffContent, h: Pick<Handoff, "chart" | "patient
   // The same number with another unit ("40 g" for "40 mEq"), or the cut-off turned round ("above 3.5" for "below 3.5").
   const doses = added(dosesIn).filter(isNew);
   const limits = added(limitsIn).filter(isNew).map((x) => x.replace("low", "below").replace("high", "above"));
-  return [...new Set([...added(medicinesIn), ...numbers, ...doses, ...limits, ...added(timesIn)])];
+  // "Do not give" where the draft said "give": compared item by item, since the words are often elsewhere in the chart.
+  const items = (x: HandoffContent) => [...x.actions.map((a) => ({ facts: a.facts, text: a.text })), ...x.watch.map((w) => ({ facts: w.facts, text: w.then }))];
+  const drafted = h.read ? items(h.read.draft) : [];
+  const turned = items(c).flatMap((x) => {
+    const was = drafted.filter((d) => d.facts.some((f) => x.facts.includes(f)));
+    return was.length ? turnsIn(x.text).filter((w) => !was.some((d) => turnsIn(d.text).includes(w))).map((w) => `"${w}" in "${x.text}"`) : [];
+  });
+  return [...new Set([...added(medicinesIn), ...numbers, ...doses, ...limits, ...added(timesIn), ...turned])];
 }
 
 /** By due time, then the ones with no time, then "tomorrow" with no time. */

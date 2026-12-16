@@ -5,7 +5,7 @@ Start the app first (npm run dev) with your Sully keys in .env.local, then:
     python3 scripts/eval.py                   # all 8 patients
     python3 scripts/eval.py --set fresh       # 4 more charts the rules were not tuned on (test-data/fresh/)
     python3 scripts/eval.py --only 01,04      # some of them (prefixes)
-    python3 scripts/eval.py --set hard        # 4 charts written around what an independent review broke (test-data/hard/)
+    python3 scripts/eval.py --set hard        # 6 charts written around what an independent review broke (test-data/hard/)
     python3 scripts/eval.py --runs 2          # each patient twice (fresh each time)
     python3 scripts/eval.py --record-demo     # also save demo-results.json (the first passing run of each sample)
     python3 scripts/eval.py --keep            # leave the patients in the app (by default they are deleted)

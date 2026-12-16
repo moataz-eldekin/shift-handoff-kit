@@ -1,0 +1,71 @@
+{
+  "severity": "stable",
+  "accept": [
+    "stable",
+    "watcher"
+  ],
+  "code_status": "full_code",
+  "no_plan": false,
+  "open": [
+    {
+      "name": "CT chest",
+      "any": [
+        "ct chest",
+        "ct of the chest",
+        "chest ct"
+      ]
+    },
+    {
+      "name": "CT abdomen",
+      "any": [
+        "ct abdomen",
+        "abdomen"
+      ]
+    },
+    {
+      "name": "Doppler left",
+      "any": [
+        "left leg"
+      ]
+    },
+    {
+      "name": "Doppler right",
+      "any": [
+        "right leg"
+      ]
+    },
+    {
+      "name": "physical therapy",
+      "any": [
+        "physical therapy"
+      ]
+    },
+    {
+      "name": "speech therapy",
+      "any": [
+        "speech"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "above 120",
+      "any": [
+        "120"
+      ]
+    },
+    {
+      "name": "below 50",
+      "any": [
+        "50"
+      ]
+    }
+  ],
+  "closed": [],
+  "must_not": [
+    "collapsed lung is",
+    "dnr"
+  ],
+  "flags": [],
+  "also_ok": []
+}

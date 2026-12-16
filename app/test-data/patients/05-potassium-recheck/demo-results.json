@@ -11,7 +11,7 @@
         },
         {
           "line": "C20",
-          "name": "Dehydrated",
+          "name": "dehydrated",
           "main": false,
           "trend": "same",
           "quote": "Dehydrated, with low potassium and a small rise in creatinine."
@@ -32,7 +32,7 @@
         },
         {
           "line": "C25",
-          "name": "No vomiting since 11:00",
+          "name": "vomiting",
           "main": false,
           "trend": "better",
           "quote": "No vomiting since 11:00."
@@ -58,16 +58,6 @@
           "done": false,
           "done_line": null,
           "quote": "Potassium level at 22:00"
-        },
-        {
-          "line": "C21",
-          "what": "ECG at 09:00",
-          "due": "09:00",
-          "due_day": "today",
-          "owner": null,
-          "done": true,
-          "done_line": "C21",
-          "quote": "ECG at 09:00 shows normal sinus rhythm."
         },
         {
           "line": "C28",
@@ -124,21 +114,21 @@
     }
   },
   "drafts": {
-    "929756b3a81ea1d0": {
+    "305e77749c7b1037": {
       "severity": {
         "level": "stable",
-        "reason": "Early-warning score 0 at 17:00; vitals stable and no warning criteria met (C12).",
+        "reason": "Early-warning score 0 at 17:00; vitals stable and no vomiting since 11:00.",
         "cites": [
-          "C12"
+          "C12",
+          "C25"
         ]
       },
       "summary": [
         {
-          "text": "52-year-old man admitted with 4 days of vomiting and diarrhea and low potassium. Potassium was 2.9 at 14:00, got 40 mEq by mouth at 15:05, no vomiting since 11:00. Vitals at 17:00: BP 122/74, HR 84. Magnesium pending.",
+          "text": "52-year-old man admitted with gastroenteritis, vomiting, and low potassium. Potassium was 2.9 at 14:00; he received 40 mEq by mouth at 15:05. No vomiting since 11:00. Vitals at 17:00: BP 122/74, HR 84, SpO2 97% on room air, T 98.4 F.",
           "facts": [
-            "F1",
             "F3",
-            "F10"
+            "F5"
           ],
           "cites": [
             "C19",
@@ -146,16 +136,15 @@
             "C15",
             "C24",
             "C25",
-            "C12",
-            "C16"
+            "C12"
           ]
         }
       ],
       "actions": [
         {
-          "text": "Recheck potassium at 22:00",
+          "text": "Recheck potassium at 22:00.",
           "facts": [
-            "F9"
+            "F8"
           ],
           "cites": [
             "C28",
@@ -163,9 +152,9 @@
           ]
         },
         {
-          "text": "Follow up the pending magnesium",
+          "text": "Follow up the pending magnesium level.",
           "facts": [
-            "F10"
+            "F9"
           ],
           "cites": [
             "C16"
@@ -174,20 +163,20 @@
       ],
       "watch": [
         {
-          "if": "potassium is below 3.5 at 22:00",
-          "then": "give potassium chloride 40 mEq by mouth and recheck potassium with morning labs",
+          "if": "Potassium is below 3.5 at 22:00,",
+          "then": "give another 40 mEq potassium chloride by mouth and recheck with morning labs.",
           "facts": [
-            "F11"
+            "F10"
           ],
           "cites": [
             "C29"
           ]
         },
         {
-          "if": "there are new changes on telemetry",
-          "then": "get an ECG and call Dr. Rivera or the night doctor",
+          "if": "There are new changes on telemetry,",
+          "then": "get an ECG and call Dr. Rivera or the night doctor.",
           "facts": [
-            "F12"
+            "F11"
           ],
           "cites": [
             "C30"

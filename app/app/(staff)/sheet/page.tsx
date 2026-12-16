@@ -56,6 +56,7 @@ export default async function SheetPage() {
                       <span className="block">Allergies: {h.read!.allergies.length ? h.read!.allergies.map((a) => (/^none/i.test(a.text) ? "none known" : a.text)).join(", ") : "not written"}</span>
                       {h.read!.oxygenTarget ? <span className="block">Target {h.read!.oxygenTarget.text}</span> : null}
                       {h.read!.severity.score ? <span className="block">Early-warning score {h.read!.severity.score.total} at {h.read!.severity.score.time}</span> : null}
+                      {(h.signed ? h.signed.failed?.length : !h.read!.draft.passed) ? <span className="block font-semibold">FAILED A CHECK: ask {h.signed?.by ?? h.provider.name}</span> : null}
                       <span className="block text-graphite">{h.accepted ? `Accepted by ${h.accepted.by}` : h.signed ? `Signed by ${h.signed.by}` : "NOT SIGNED"}</span>
                     </td>
                     <td className="w-[29%] py-3 pr-4 print:py-1.5">{c.summary.map((x) => x.text).join(" ")}</td>

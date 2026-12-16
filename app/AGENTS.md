@@ -2,7 +2,7 @@
 
 - Read `../README.md` and `README.md` first. The Sully docs this app follows are in `docs-sully/`.
 - Every Sully request is billable. Never retry one automatically. Text to JSON's read is cached by the hash of the schema and the chart's lines (`readKey` in `lib/extract.ts`).
-- Plain code decides what is still true (`lib/facts.ts`), not a model: the newest entry wins, a task closes only when a later line says it was done and the words match. When in doubt a task stays on the list and is flagged. Never change that to dropping it. Never merge on words alone: doses, cut-offs and medicines must match (`sameTask`, `sameFigures` in `lib/terms.ts`).
+- Plain code decides what is still true (`lib/facts.ts`), not a model: the newest entry wins, a task closes only when a later line says it was done and the words match. When in doubt a task stays on the list and is flagged. Never change that to dropping it. Never merge two entries when each names something the other lacks (`mayMerge`, `apart` in `lib/terms.ts`), and doses, cut-offs and medicines must match (`sameTask`, `sameFigures`). "Again tonight" is its own task.
 - Run `npm test` after any change to `lib/` or `config/`. It is free. Add a case to `tests/rules.ts` for every new way you find to get a handoff wrong.
 - Severity is plain code (`lib/severity.ts`, `config/severity.json`). M1 may raise it (the highest level across the draft and its rewrite counts); it can never lower it.
 - Due times, owners, allergies and code status are copied from the chart by plain code. M1 does not write them. An if/then plan that is not in the chart is never written: the app adds the fixed line from `config/unit.json` instead.

@@ -20,7 +20,7 @@ import { CODE_LABELS, KIND_LABELS } from "./labels";
 import { M1_MODEL, SullyError, chat, type ChatMessage, type ChatRequest } from "./sully";
 import { SEVERITY_ORDER } from "./severity";
 import { minutes, sentences } from "./parse";
-import { dosesIn, keyWords, limitsIn, medicinesIn, numbersIn, shared, SYMPTOMS, taskKind, timesIn, unnamedCare, unnamedConditions } from "./terms";
+import { dosesIn, keyWords, limitsIn, medicinesIn, numbersIn, shared, SYMPTOMS, taskKind, timesIn, turnsIn, unnamedCare, unnamedConditions } from "./terms";
 import type { ActionItem, ApiCall, ChartLine, CheckId, CheckResult, Fact, HandoffContent, Issue, Severity, SeverityResult, SummaryItem, WatchItem } from "./types";
 
 const LEVELS: Severity[] = ["stable", "watcher", "unstable"];
@@ -146,13 +146,15 @@ const clause = (t: string) => t.replace(/[.;,\s]+$/, "").replace(/^(?!Dr\b|Mr|Ms
 function plainAction(t: string, due?: string, tomorrow = false): string {
   const text = t.replace(/[.;\s]+$/, "");
   const timed = due ? text.replace(new RegExp(`\\s+(?:due |drawn |ordered |scheduled )?(?:at|for) ${due}(?: tonight| tomorrow)?$`, "i"), "") : text;
-  const cut = tomorrow ? timed.replace(/\s+tomorrow$/i, "") : timed;
+  const cut = tomorrow ? timed.replace(/\s+(?:(?:for|on|by|due) )?tomorrow$/i, "") : timed;
   return cut.split(/\s+/).length >= 2 ? cut : text;
 }
 /** Words that give a result for a test that has none yet. */
 const RESULT_WORDS = /\b(negative|positive|normal|no growth|grew|growing|elevated|unremarkable|clean|clear|came back|ruled out|resulted|no acute)\b/i;
 /** The sentence says not to do something. */
 const DO_NOT = /\b(do not|don't|dont|never|no need|not needed|not necessary|unless|no (?:further |more )?(?:follow[- ]?up|action))\b/i;
+/** "Stop holding", "no longer NPO": a hold or an NPO lifted. */
+const LIFTS = /\b(?:do not|don't|dont|never|stop|no longer|not|end|lift)\s+(?:the\s+)?(?:hold|holding|stop|stopping|avoid|skip|npo|nothing by mouth)\b|\bhold\b[^.;]{0,15}\b(?:lifted|over|ended|off)\b/i;
 /** Said to be going on now, not only when the patient came in. */
 const GOES_ON = /\b(persist(?:s|ed|ing|ent)?|ongoing|still|continu(?:es|ed|ing) to have|unresolved)\b/i;
 
@@ -210,7 +212,7 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
       // Hold and stop are different orders: the verb is the chart's.
       const med = own.find((f) => f.kind === "medicine" && (f.action === "hold" || f.action === "stop"));
       const verb = med && (med.text.startsWith("avoid") ? "Avoid" : med.action === "stop" ? "Stop" : "Hold");
-      const text = verb ? x.text.replace(/^(hold|stop|discontinue|avoid)\b/i, verb) : x.text;
+      const text = verb && !LIFTS.test(x.text) ? x.text.replace(/^(hold|stop|discontinue|avoid)\b/i, verb) : x.text;
       return { ...x, text: plainAction(text, timed?.due, own.some((f) => f.dueDay === "tomorrow")), cites: behind(x.facts, x.cites), due: timed?.due ?? "", dueDay: timed?.dueDay ?? own.find((f) => f.dueDay)?.dueDay, owner: own.find((f) => f.owner)?.owner ?? "" };
     });
   // The same fact written twice ("Check the panel", "Follow up the panel") is one item. Kept apart only when the second says more of the fact.
@@ -225,6 +227,10 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     .filter((x) => x.if || x.then)
     // "If potassium is below 3.5, give 40 mEq" in "if" and "give 40 mEq" in "then": say it once.
     .map((x) => (x.then && x.if.toLowerCase().endsWith(x.then.toLowerCase()) && x.if.length > x.then.length ? { ...x, if: clause(x.if.slice(0, -x.then.length)) } : x))
+    .map((x) => {
+      const cut = x.then ? x.if.match(/^(.+?),\s*(?:then\s+)?((?:give|administer|transfuse|call|page|notify|start|hold|stop|get|check|repeat)\b.+)$/i) : null;
+      return cut && shared(cut[2], x.then).length / Math.max(1, keyWords(cut[2]).size) >= 0.5 ? { ...x, if: clause(cut[1]) } : x;
+    })
     .map((x) => ({ ...x, then: x.then.replace(/\b(call|page|notify|tell|text) me\b/gi, (all, v: string) => (author(x.facts) ? `${v} ${author(x.facts)}` : all)), cites: behind(x.facts, x.cites) }));
   const content: HandoffContent = { summary, actions, watch };
   if (!summary.length) fail("problems", "Write the summary: it is empty.");
@@ -246,6 +252,10 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
     // "Below 3.5" must not come back as "above 3.5".
     const turned = limitsIn(f.text).filter((x) => !limitsIn(text).includes(x));
     if (turned.length && !lost.length) fail("plans", `The plan for ${f.id} must keep each cut-off in the same direction (${turned.map((x) => x.replace("low", "below").replace("high", "above")).join(", ")}): "${f.text}".`);
+    // "Give 40 mEq" must not come back as "do not give" or "hold".
+    const src = [f.text, ...[f.line, ...f.also].map((l) => lines.get(l)?.text ?? "")].join(" ");
+    const against = turnsIn(w.map((x) => x.then).join(" ")).filter((x) => !turnsIn(src).includes(x));
+    if (against.length) fail("plans", `The plan for ${f.id} says "${against.join('", "')}", and the chart does not: "${f.text}".`);
     // Nothing to do may fall out: the call, and most of the words of the plan.
     const CALL = /\b(call|page|notify|tell|contact)\b/i;
     const then = keyWords(f.then ?? "");
@@ -262,11 +272,17 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
       else fail("invented_plan", `"${a.text}" is not one of the open tasks, pending results, medicine or diet facts. Take it out${own.some((f) => f.kind === "plan") ? ': an if/then plan goes only in "watch"' : ""}.`);
     }
     const orig = own.map((f) => `${f.text} ${f.quote ?? ""} ${[f.line, ...f.also].map((l) => lines.get(l)?.text ?? "").join(" ")}`).join(" ");
-    if (DO_NOT.test(a.text) && !DO_NOT.test(orig)) fail("old", `"${a.text}" says not to do it. The chart does not: "${own[0]?.text ?? ""}".`);
+    // "Hold", "skip" or "cancel" where the chart says to give or to check.
+    const hold = own.some((f) => f.kind === "medicine" || f.kind === "diet");
+    if ((DO_NOT.test(a.text) && !DO_NOT.test(orig)) || (!hold && turnsIn(a.text).some((w) => !turnsIn(orig).includes(w)))) fail("old", `"${a.text}" says not to do it. The chart does not: "${own[0]?.text ?? ""}".`);
+    if (hold && LIFTS.test(a.text) && !LIFTS.test(orig)) fail("old", `"${a.text}" ends it. The chart does not: "${own[0]?.text ?? ""}".`);
     for (const f of own.filter((x) => open.includes(x))) {
       // A held medicine's item must say to hold it, never "do not hold" or "make sure it is given".
       if (f.kind === "medicine" && (f.action === "hold" || f.action === "stop") && (!/\b(hold|stop|avoid|skip|discontinue|no)\b/i.test(a.text) || /\b(?:do not|don't|never)\s+(?:hold|stop|avoid|skip)\b/i.test(a.text)))
         fail("old", `"${a.text}" must say to ${f.action} it (${f.line}).`);
+      // "Restart on Thursday" without the Thursday is "restart".
+      const day = f.kind === "medicine" && f.later ? f.text.match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:when|once|as soon as)\b/i)?.[0] : undefined;
+      if (day && !(/day$/i.test(day) ? new RegExp(`\\b${day}\\b`, "i") : /\b(when|once|as soon as|if|after|until)\b/i).test(a.text)) fail("times", `"${a.text}" lost when ${f.id} starts. Write it as the chart does: "${f.text}".`);
       // A dose to give keeps its amount.
       const want = f.kind === "task" && taskKind(f.text) === "give" ? dosesIn(f.text) : [];
       const lost = want.filter((d) => !dosesIn(a.text).includes(d));
@@ -357,6 +373,7 @@ export function checkDraft(raw: unknown, patient: Patient, chart: ChartLine[], f
   const npoOld = facts.find((f) => f.kind === "diet" && f.state === "superseded" && f.action === "hold");
   for (const t of all) {
     const m = t.match(CODE_WORDS);
+    if (code && ["dnr", "dnr_dni", "comfort_care"].includes(code.code!) && /\b(?:start|begin|do|perform|give|continue)\s+(?:cpr|chest compressions|resuscitation)\b/i.test(t)) fail("old", `"${t}" goes against the code status (${CODE_LABELS[code.code!]}, ${code.line}). Take it out.`);
     if (m && !code) fail("old", `"${t}" gives a code status. The chart has none: take it out.`);
     if (m && code?.code && m[1].toLowerCase() !== CODE_LABELS[code.code].toLowerCase()) fail("old", `"${t}" gives the code status as ${m[1]}. It is ${CODE_LABELS[code.code]}; the app shows it, so leave it out.`);
     if (npoOld && !npoOpen && /\b(npo|nothing by mouth)\b/i.test(t)) fail("old", `"${t}" says NPO, which was replaced (${npoOld.by}). The patient may eat. Take it out.`);

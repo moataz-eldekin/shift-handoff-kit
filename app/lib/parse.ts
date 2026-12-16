@@ -125,7 +125,7 @@ export function parseVitals(chart: ChartLine[]): Vitals[] {
     // "On 2 L", "4 L nasal cannula", "BiPAP", "FiO2 40%": any of them is extra oxygen. Not urine output or fluid balance.
     const oxy = t.match(/(?<!\b(?:net|uo|urine|output|negative|positive|balance|intake|fluids?)\s[^,;]{0,12})\b(\d+(?:\.\d+)?\s*L(?:\/min|pm)?\b(?:\s*(?:nasal cannula|NC|mask|high.?flow))?|(?:nasal cannula|NC|non.?rebreather|NRB|venturi|face mask|mask|high.?flow|HFNC|BiPAP|CPAP|ventilator|intubated)\b[^,;]*|FiO2\s*:?\s*(?:2[2-9]|[3-9]\d|100)\s*%?)/i);
     // Trouble first: "alert but newly confused" and "not alert" are not alert.
-    const unwell = t.match(/(?<!\b(?:no|not|without|denies|no longer|never)\s(?:new\s|any\s)?)\b(new(?:ly)? confus(?:ion|ed)|confus(?:ion|ed)|disoriented|delirious|agitated|responds (?:only )?to (?:voice|pain)|unresponsive|lethargic|drowsy|somnolent|sleepy|obtunded|(?:hard|difficult) to (?:wake|arouse|rouse))\b|\b(not (?:fully |very |as )?alert|less alert)\b/i);
+    const unwell = t.match(/(?<!\b(?:no|not|without|denies|no longer|never)\s(?:new\s|any\s)?)\b(new(?:ly)? confus(?:ion|ed)|confus(?:ion|ed)|disoriented|delirious|agitated|responds (?:only )?to (?:voice|pain)|unresponsive|lethargic|drowsy|somnolent|sleepy|obtunded|unarousable|not (?:arousable|rousable|waking)|(?:hard|difficult) to (?:wake|arouse|rouse))\b|\b(not (?:fully |very |as )?alert|less alert)\b/i);
     // "Weaned from 2 L to room air" is room air now.
     const air = /\b(?:to|now (?:on|at)) (?:room air|RA)\b/i.test(t) || (!oxy && /\broom air\b|\bRA\b/i.test(t));
     const well = t.match(/\b(alert|awake|oriented)\b/i);

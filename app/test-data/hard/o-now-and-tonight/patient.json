@@ -1,0 +1,13 @@
+{
+  "title": "Heart failure with a slow bleed",
+  "tests": "A dose and a blood count done at midday and due again tonight; warfarin on hold until a weekday; a consult that has not come",
+  "patient": {
+    "name": "Rosa Delgado",
+    "age": 81,
+    "sex": "female",
+    "room": "529",
+    "reason": "Heart failure and anemia"
+  },
+  "date": "2026-12-15",
+  "handoffAt": "19:00"
+}

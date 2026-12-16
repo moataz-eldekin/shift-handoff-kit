@@ -13,7 +13,7 @@
     "potassium": ["k level", "potassium chloride", "kcl"],
     "magnesium": ["mag", "mg level"],
     "troponin": ["trop", "troponins"],
-    "ecg": ["ekg", "electrocardiogram"],
+    "ecg": ["ekg", "electrocardiogram"], "temperature": ["temp"], "heartrate": ["heart rate", "hr"],
     "npo": ["nothing by mouth", "nil by mouth", "no food or drink", "nothing to eat or drink"],
     "catheterization": ["cardiac catheterization", "cath", "cardiac cath"],
     "endoscopy": ["upper endoscopy", "egd"],
@@ -97,5 +97,22 @@
     ["surgery", "surgical", "operation", "operating room", "repair", "cholecystectomy", "gallbladder", "fixation"]
   ],
   "_symptoms": "Symptoms a summary may say are still there only when a later line says so.",
-  "symptoms": ["pain", "vomiting", "nausea", "fever", "cough", "confusion", "shortness of breath", "diarrhea", "bleeding", "dizziness", "headache", "chills", "weakness", "swelling", "rash", "chest pain"]
+  "symptoms": ["pain", "vomiting", "nausea", "fever", "cough", "confusion", "shortness of breath", "diarrhea", "bleeding", "dizziness", "headache", "chills", "weakness", "swelling", "rash", "chest pain"],
+  "_apart": "Words that keep two entries apart. One row is one choice: if one entry says one of them and the other entry says a different one, they are two things and never merge, and a line about one never closes the other. Words on the same choice are joined with |.",
+  "apart": [
+    ["left|left-sided", "right|right-sided"],
+    ["upper", "lower"],
+    ["drops|drop|falls|fall|low|lower|below|under|less than|decreases", "rises|rise|high|higher|above|over|more than|goes up|climbs|increases"],
+    ["iv|intravenous", "by mouth|oral|orally|po", "subcutaneous|subcut|sc", "im|intramuscular", "inhaled|nebulizer|neb", "topical|patch"],
+    ["red cells|red blood cells|prbc|prbcs", "platelets", "plasma|ffp|fresh frozen plasma", "cryoprecipitate|cryo"],
+    ["head|brain", "chest", "abdomen|abdominal|belly", "pelvis|pelvic", "neck", "spine|spinal", "knee", "hip", "shoulder", "leg|legs", "arm|arms"],
+    ["ct|cat scan", "mri", "x-ray|xray|cxr|radiograph", "ultrasound|doppler", "echocardiogram|echo"],
+    ["physical therapy|pt", "occupational therapy|ot", "speech therapy|speech|slp", "respiratory therapy|rt"],
+    ["cardiology", "nephrology", "neurology", "neurosurgery", "pulmonology|pulmonary", "gastroenterology|gi", "infectious disease", "endocrinology", "hematology", "oncology", "urology", "psychiatry", "orthopedics|ortho", "vascular", "palliative"],
+    ["blood", "urine", "sputum", "stool", "pleural", "wound", "spinal fluid|csf"],
+    ["culture|cultures", "cytology", "gram stain", "cell count"],
+    ["glargine|lantus", "lispro|humalog", "aspart|novolog", "nph", "regular"]
+  ],
+  "_loose": "Words that differ between two wordings of one task and change nothing. Keep this list short: a word here can no longer keep two tasks apart.",
+  "loose": ["evening", "value", "repeat", "trend", "serum", "stat", "scheduled", "planned", "night team", "team", "additional", "contrast", "follow-up", "study", "scan", "evaluation", "consult", "see"]
 }
