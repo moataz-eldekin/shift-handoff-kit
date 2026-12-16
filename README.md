@@ -2,7 +2,7 @@
 
 An open-source app that writes the end-of-shift handoff for a hospital unit. Give it each patient's chart for the day. Plain code works out what is still true: the newest code status wins, finished tasks drop off, a line copied from this morning's note does not come back as news. It scores how sick each patient is from the vital signs. Then a short I-PASS handoff is written, and plain code checks it both ways: that nothing open it read is missing, and that the numbers, medicines and plans are in the chart. The clinician going home edits and signs. The one taking over reads it back, and anything they did not say is highlighted before they can accept. Built on the [Sully API](https://sully.ai/api): [Sully Text to JSON](https://docs.sully.ai/text-to-json.md) reads every problem, task, pending result, if/then plan and code status with its exact words, and [Sully M1](https://docs.sully.ai/sully-m1.md) writes the handoff.
 
-**Try it:** [live demo](https://sullybuild.vercel.app/shift-handoff) (log in as the day or the night clinician; capped at about 60 live Sully requests a day, after that the sample patients replay a recorded run).
+**Try it:** [live demo](https://sullybuild.vercel.app/shift-handoff) (log in as the day or the night clinician; capped at about 60 live Sully requests a day, after that the sample patients replay a recorded run), [video walkthrough](https://youtu.be/gfPYhxPU1Fw).
 
 <p>
   <img src="docs/screenshots/handoff.png" alt="One patient's handoff: a code status that changed at midday flagged to check before signing, the I-PASS card with severity, summary and actions, and the day's chart on the right with line numbers" width="820">
